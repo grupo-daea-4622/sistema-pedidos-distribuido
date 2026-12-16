@@ -1,0 +1,50 @@
+Datos que respaldan las capturas de evidencias/fase-5 (2026-12-16 11:00:41).
+Stock inicial tras reiniciar-datos.ps1: LAP-001 = 10, MON-001 = 20, TEC-001 = 30.
+
+MySQL, pedidosdb
++----+-------------+-----------------+----------+---------+----------+
+| id | cliente     | producto_codigo | cantidad | total   | revisado |
++----+-------------+-----------------+----------+---------+----------+
+|  1 | Ana Torres  | TEC-001         |        2 |  240.00 |        1 |
+|  2 | Luis Rojas  | LAP-001         |        1 | 2500.00 |        0 |
+|  3 | Rosa Quispe | MON-001         |        1 |  850.00 |        0 |
++----+-------------+-----------------+----------+---------+----------+
++----+-----------+-------------+----------------------------+
+| id | pedido_id | observacion | fecha_revision             |
++----+-----------+-------------+----------------------------+
+|  1 |         1 | Conforme    | 2026-12-16 11:00:37.335960 |
++----+-----------+-------------+----------------------------+
+
+MySQL, definición y permisos
+*************************** 1. row ***************************
+       Table: pedido_revision
+Create Table: CREATE TABLE `pedido_revision` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `pedido_id` bigint NOT NULL,
+  `observacion` varchar(250) NOT NULL,
+  `fecha_revision` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pedido_revision_pedido` (`pedido_id`),
+  CONSTRAINT `fk_pedido_revision_pedido` FOREIGN KEY (`pedido_id`) REFERENCES `pedido` (`id`),
+  CONSTRAINT `ck_pedido_revision_observacion` CHECK ((char_length(trim(`observacion`)) > 0))
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++-----------------------------------------------------------------------------+
+| Grants for spedidos_app@%                                                   |
++-----------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `spedidos_app`@`%`                                    |
+| GRANT SELECT, INSERT ON `pedidosdb`.`pedido_revision` TO `spedidos_app`@`%` |
+| GRANT SELECT, INSERT, UPDATE ON `pedidosdb`.`pedido` TO `spedidos_app`@`%`  |
++-----------------------------------------------------------------------------+
++-----------------------------------------------------------------+
+| Grants for spedidos_reportes@%                                  |
++-----------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `spedidos_reportes`@`%`                   |
+| GRANT SELECT ON `pedidosdb`.`pedido` TO `spedidos_reportes`@`%` |
++-----------------------------------------------------------------+
+
+SQL Server, InventarioDB
+codigo|nombre|precio|stock
+------|------|------|-----
+LAP-001|Laptop|2500.00|9
+MON-001|Monitor|850.00|19
+TEC-001|Teclado|120.00|28

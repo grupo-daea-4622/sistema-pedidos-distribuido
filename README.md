@@ -166,7 +166,7 @@ Respuesta 201:
   "precioUnitario": 120.00,
   "cantidad": 2,
   "total": 240.00,
-  "fecha": "2026-12-16T10:49:03.391311"
+  "fecha": "2026-12-16T11:00:36.434516"
 }
 ```
 
@@ -179,7 +179,7 @@ Revisar el pedido, `POST /api/v1/pedidos/1/revisiones`:
 Respuesta 201:
 
 ```json
-{ "pedidoId": 1, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-16T10:49:04.343015" }
+{ "pedidoId": 1, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-16T11:00:37.33596" }
 ```
 
 Repetir la revisión, respuesta 409:
@@ -204,7 +204,7 @@ Listado filtrado, `GET /api/v1/reportes/revisiones?estado=REVISADO`:
     "total": 240.00,
     "revisado": true,
     "observacion": "Conforme",
-    "fechaRevision": "2026-12-16T10:49:04.343015"
+    "fechaRevision": "2026-12-16T11:00:37.33596"
   }
 ]
 ```

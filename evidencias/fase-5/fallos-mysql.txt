@@ -1,0 +1,12 @@
+Fallos controlados. 2026-12-16 11:00:28. Commit 122e084.
+
+1. Falla el INSERT en pedido_revision después del UPDATE de pedido #3
+   Antes:     revisado=0, filas en pedido_revision=0
+   Respuesta: 500 {"detail":"La base de datos falló y la operación no se confirmó. Comprobar el pedido y el stock antes de repetir.","instance":"/api/v1/pedidos/3/revisiones","status":500,"title":"Internal Server Error"}
+   Después:   revisado=0, filas en pedido_revision=0
+   Con el permiso repuesto: 201, revisado=1, filas en pedido_revision=1
+
+2. Falla el INSERT en pedido con la reserva de 1 unidad ya confirmada en SQL Server
+   Antes:     stock de TEC-001=26, pedidos en MySQL=3
+   Respuesta: 500 {"detail":"La base de datos falló y la operación no se confirmó. Comprobar el pedido y el stock antes de repetir.","instance":"/api/v1/pedidos","status":500,"title":"Internal Server Error"}
+   Después:   stock de TEC-001=25, pedidos en MySQL=3

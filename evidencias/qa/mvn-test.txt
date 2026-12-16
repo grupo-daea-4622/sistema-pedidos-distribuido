@@ -1,0 +1,110 @@
+mvn test. 2026-12-16 11:02:20. Commit 122e084.
+
+discovery-server. Pruebas: 1. Fallidas: 0. Maven: BUILD SUCCESS
+  PASS  DiscoveryServerApplicationTests.contextLoads
+
+api-gateway. Pruebas: 25. Fallidas: 0. Maven: BUILD SUCCESS
+  PASS  ApiGatewayApplicationTests.contextLoads
+  PASS  RutasGatewayTest.unaSolicitudQueRecibe503NoSeRepite(String)[1]
+  PASS  RutasGatewayTest.unaSolicitudQueRecibe503NoSeRepite(String)[2]
+  PASS  RutasGatewayTest.siElServicioCortaUnPostAvisaQueElResultadoNoEstaConfirmado
+  PASS  RutasGatewayTest.siElServicioTardaInformaElTimeoutSinRepetirElPost
+  PASS  RutasGatewayTest.noPublicaLaRuta(String, String)[1]
+  PASS  RutasGatewayTest.noPublicaLaRuta(String, String)[2]
+  PASS  RutasGatewayTest.noPublicaLaRuta(String, String)[3]
+  PASS  RutasGatewayTest.noPublicaLaRuta(String, String)[4]
+  PASS  RutasGatewayTest.noPublicaLaRuta(String, String)[5]
+  PASS  RutasGatewayTest.noPublicaLaRuta(String, String)[6]
+  PASS  RutasGatewayTest.noPublicaLaRuta(String, String)[7]
+  PASS  RutasGatewayTest.publicaLaRuta(String, String, String)[1]
+  PASS  RutasGatewayTest.publicaLaRuta(String, String, String)[2]
+  PASS  RutasGatewayTest.publicaLaRuta(String, String, String)[3]
+  PASS  RutasGatewayTest.publicaLaRuta(String, String, String)[4]
+  PASS  RutasGatewayTest.publicaLaRuta(String, String, String)[5]
+  PASS  RutasGatewayTest.publicaLaRuta(String, String, String)[6]
+  PASS  RutasGatewayTest.publicaLaRuta(String, String, String)[7]
+  PASS  RutasGatewayTest.publicaLaRuta(String, String, String)[8]
+  PASS  RutasGatewayTest.publicaLaRuta(String, String, String)[9]
+  PASS  RutasGatewayTest.publicaLaRuta(String, String, String)[10]
+  PASS  ServicioCaidoTest.responde503SinTrazas(String)[1]
+  PASS  ServicioCaidoTest.responde503SinTrazas(String)[2]
+  PASS  ServicioCaidoTest.responde503SinTrazas(String)[3]
+
+inventario-service. Pruebas: 2. Fallidas: 0. Maven: BUILD SUCCESS
+  PASS  ProductoInventarioTest.debeDescontarStock
+  PASS  ProductoInventarioTest.noDebePermitirReservarMasDelStockDisponible
+
+pedidos-service. Pruebas: 20. Fallidas: 0. Maven: BUILD SUCCESS
+  PASS  ReservaSinReintentoTest.unaReservaSinRespuestaNoSeRepite
+  PASS  PedidosServiceApplicationTests.contextLoads
+  PASS  PedidoRevisionApiTest.listadoFiltraPorEstado
+  PASS  PedidoRevisionApiTest.pedidoInexistenteResponde404
+  PASS  PedidoRevisionApiTest.estadoDesconocidoResponde400
+  PASS  PedidoRevisionApiTest.observacionDe250CaracteresEsElMaximo
+  PASS  PedidoRevisionApiTest.revisionValidaResponde201ConElContrato
+  PASS  PedidoRevisionApiTest.idInvalidoResponde400(String)[1]
+  PASS  PedidoRevisionApiTest.idInvalidoResponde400(String)[2]
+  PASS  PedidoRevisionApiTest.idInvalidoResponde400(String)[3]
+  PASS  PedidoRevisionApiTest.observacionAusenteOVaciaResponde400SinCambios(String)[1]
+  PASS  PedidoRevisionApiTest.observacionAusenteOVaciaResponde400SinCambios(String)[2]
+  PASS  PedidoRevisionApiTest.observacionAusenteOVaciaResponde400SinCambios(String)[3]
+  PASS  PedidoRevisionApiTest.observacionAusenteOVaciaResponde400SinCambios(String)[4]
+  PASS  PedidoRevisionApiTest.observacionAusenteOVaciaResponde400SinCambios(String)[5]
+  PASS  PedidoRevisionApiTest.revisionDuplicadaResponde409YConservaLaPrimera
+  PASS  PedidoRevisionServiceTest.dosRevisionesSimultaneasDejanUnaSola
+  PASS  PedidoRevisionServiceTest.laClaveUnicaImpideUnaSegundaRevisionAunqueLaBanderaSigaPendiente
+  PASS  PedidoRevisionServiceTest.falloEnElInsertRevierteElUpdate
+  PASS  PedidoRevisionServiceTest.revisionValidaConfirmaBanderaYRevision
+
+pedidos-reportes-service. Pruebas: 12. Fallidas: 0. Maven: BUILD SUCCESS
+  PASS  PedidosReportesServiceApplicationTests.contextLoads
+  PASS  PedidosSinInstanciasTest.responde503(String)[1]
+  PASS  PedidosSinInstanciasTest.responde503(String)[2]
+  PASS  PedidosUrlDirectaTest.consultaLaUrlConfigurada
+  PASS  RevisionReporteApiTest.resumenSinPedidosDevuelveCeros
+  PASS  RevisionReporteApiTest.siPedidosFallaResponde503(String)[1]
+  PASS  RevisionReporteApiTest.siPedidosFallaResponde503(String)[2]
+  PASS  RevisionReporteApiTest.listadoSinFiltroConservaElContratoDePedidos
+  PASS  RevisionReporteApiTest.estadoDesconocidoResponde400SinLlamarAPedidos
+  PASS  RevisionReporteApiTest.resumenCalculaTotalesYPorcentajeConUnaConsultaSinFiltro
+  PASS  RevisionReporteApiTest.elFiltroSeEnviaAPedidos(String)[1]
+  PASS  RevisionReporteApiTest.elFiltroSeEnviaAPedidos(String)[2]
+
+pedidos-web-client. Pruebas: 15. Fallidas: 0. Maven: BUILD SUCCESS
+  PASS  PedidoSecurityIntegrationTest.redirectAnonymousUserToLoginWhenAccessingOrdersPage
+  PASS  PedidoSecurityIntegrationTest.rejectPedidoControllerPostWhenConsultaRoleSubmitsValidCsrf
+  PASS  PedidoSecurityIntegrationTest.rejectPedidoControllerPostWhenOperadorRoleOmitsCsrfToken
+  PASS  SupervisionControllerTest.sinSesionPideIniciarla
+  PASS  SupervisionControllerTest.consultaVeLaListaYElResumen
+  PASS  SupervisionControllerTest.operadorRevisaYSeRedirige
+  PASS  SupervisionControllerTest.sinTokenCsrfNoSeRevisa
+  PASS  SupervisionControllerTest.consultaNoPuedeRevisar
+  PASS  SupervisionControllerTest.elRechazoMuestraElMensajeDeLaApi(int, String)[1]
+  PASS  SupervisionControllerTest.elRechazoMuestraElMensajeDeLaApi(int, String)[2]
+  PASS  SupervisionControllerTest.elRechazoMuestraElMensajeDeLaApi(int, String)[3]
+  PASS  SupervisionControllerTest.sinConfirmacionAvisaYNoRepiteElPost(int)[1]
+  PASS  SupervisionControllerTest.sinConfirmacionAvisaYNoRepiteElPost(int)[2]
+  PASS  SupervisionControllerTest.sinConfirmacionAvisaYNoRepiteElPost(int)[3]
+  PASS  SistemaPedidosSpringbootApplicationTests.contextLoads
+
+pedidos-service sobre MySQL (pedidosdb_prueba). Pruebas: 20. Fallidas: 0. Maven: BUILD SUCCESS
+  PASS  ReservaSinReintentoTest.unaReservaSinRespuestaNoSeRepite
+  PASS  PedidosServiceApplicationTests.contextLoads
+  PASS  PedidoRevisionApiTest.listadoFiltraPorEstado
+  PASS  PedidoRevisionApiTest.pedidoInexistenteResponde404
+  PASS  PedidoRevisionApiTest.estadoDesconocidoResponde400
+  PASS  PedidoRevisionApiTest.observacionDe250CaracteresEsElMaximo
+  PASS  PedidoRevisionApiTest.revisionValidaResponde201ConElContrato
+  PASS  PedidoRevisionApiTest.idInvalidoResponde400(String)[1]
+  PASS  PedidoRevisionApiTest.idInvalidoResponde400(String)[2]
+  PASS  PedidoRevisionApiTest.idInvalidoResponde400(String)[3]
+  PASS  PedidoRevisionApiTest.observacionAusenteOVaciaResponde400SinCambios(String)[1]
+  PASS  PedidoRevisionApiTest.observacionAusenteOVaciaResponde400SinCambios(String)[2]
+  PASS  PedidoRevisionApiTest.observacionAusenteOVaciaResponde400SinCambios(String)[3]
+  PASS  PedidoRevisionApiTest.observacionAusenteOVaciaResponde400SinCambios(String)[4]
+  PASS  PedidoRevisionApiTest.observacionAusenteOVaciaResponde400SinCambios(String)[5]
+  PASS  PedidoRevisionApiTest.revisionDuplicadaResponde409YConservaLaPrimera
+  PASS  PedidoRevisionServiceTest.dosRevisionesSimultaneasDejanUnaSola
+  PASS  PedidoRevisionServiceTest.laClaveUnicaImpideUnaSegundaRevisionAunqueLaBanderaSigaPendiente
+  PASS  PedidoRevisionServiceTest.falloEnElInsertRevierteElUpdate
+  PASS  PedidoRevisionServiceTest.revisionValidaConfirmaBanderaYRevision
