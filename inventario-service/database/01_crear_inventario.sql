@@ -1,6 +1,9 @@
 /*
   Instalación limpia de InventarioDB.
   Ejecutar con una cuenta administradora en SQL Server Management Studio (SSMS).
+  La clave de inventario_app no está en este archivo. Con sqlcmd se toma de la variable
+  de entorno INVENTARIO_DB_PASSWORD. En SSMS: activar Consulta > Modo SQLCMD y agregar
+  antes de la primera línea  :setvar INVENTARIO_DB_PASSWORD "su-clave"
 */
 
 IF DB_ID(N'InventarioDB') IS NULL
@@ -16,7 +19,7 @@ IF NOT EXISTS (
 )
 BEGIN
     CREATE LOGIN inventario_app
-        WITH PASSWORD = 'Inventario2026!',
+        WITH PASSWORD = N'$(INVENTARIO_DB_PASSWORD)',
              CHECK_POLICY = ON;
 END;
 GO

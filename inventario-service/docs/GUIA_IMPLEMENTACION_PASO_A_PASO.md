@@ -95,7 +95,7 @@ Usuario académico:
 
 ```text
 inventario_app
-Inventario2026!
+(clave de la variable de entorno INVENTARIO_DB_PASSWORD)
 ```
 
 ## 5. Revisar el `pom.xml`

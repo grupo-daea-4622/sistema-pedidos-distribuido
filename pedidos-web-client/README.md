@@ -229,30 +229,29 @@ inventario.api.base-url=http://localhost:8082/inventario-service/api/inventario
 inventario.api.connect-timeout-ms=2000
 inventario.api.read-timeout-ms=3000
 
-# Únicamente para laboratorio: sustituir por variables de entorno.
-demo.security.operador-password=${PEDIDOS_OPERADOR_PASSWORD:OperadorDemo2026!}
-demo.security.consulta-password=${PEDIDOS_CONSULTA_PASSWORD:ConsultaDemo2026!}
+demo.security.operador-password=${PEDIDOS_OPERADOR_PASSWORD}
+demo.security.consulta-password=${PEDIDOS_CONSULTA_PASSWORD}
 ```
 
 Los timeouts HTTP de **conexión (2000 ms)** y **lectura (3000 ms)** son ajustes del cliente de inventario; no garantizan un límite idéntico para el tiempo total de una operación de negocio.
 
 ### Usuarios de laboratorio
 
-| Usuario | Rol | Contraseña predeterminada *solo para clase* |
+| Usuario | Rol | Contraseña |
 |---|---|---|
-| `operador` | `OPERADOR` | `OperadorDemo2026!` |
-| `consulta` | `CONSULTA` | `ConsultaDemo2026!` |
+| `operador` | `OPERADOR` | Variable `PEDIDOS_OPERADOR_PASSWORD` |
+| `consulta` | `CONSULTA` | Variable `PEDIDOS_CONSULTA_PASSWORD` |
 
-Se administran en memoria mediante `InMemoryUserDetailsManager`; **no existe una tabla de usuarios**. Las contraseñas se codifican con BCrypt antes de registrarse en el gestor de usuarios en memoria. Los valores de respaldo del proyecto son públicos y **no son adecuados para ambientes expuestos**.
+Se administran en memoria mediante `InMemoryUserDetailsManager`; **no existe una tabla de usuarios**. Las contraseñas se codifican con BCrypt antes de registrarse en el gestor de usuarios en memoria. El proyecto no trae claves de respaldo: si falta una variable, la aplicación no arranca.
 
-Para sustituirlos antes de iniciar la aplicación en **PowerShell**:
+`scripts\iniciar.ps1` las toma del archivo `.env` de la raíz. Para definirlas a mano en **PowerShell**:
 
 ```powershell
 $env:PEDIDOS_OPERADOR_PASSWORD = "<clave-local-segura>"
 $env:PEDIDOS_CONSULTA_PASSWORD = "<otra-clave-local-segura>"
 ```
 
-En despliegues reales, eliminar los valores predeterminados y utilizar un proveedor de identidad o un mecanismo seguro de administración de credenciales.
+En despliegues reales, utilizar un proveedor de identidad o un mecanismo seguro de administración de credenciales.
 
 ## 7. Ejecución local
 
