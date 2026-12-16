@@ -1,8 +1,8 @@
 ﻿# Comprobaciones de punta a punta, acumuladas por fase. Con -Fase 2 ejecuta las fases 0, 1 y 2.
-# Uso: powershell -ExecutionPolicy Bypass -File scripts\qa.ps1 -Fase 0
+# Uso: powershell -ExecutionPolicy Bypass -File scripts\qa.ps1. Sin -Fase ejecuta las seis.
 # Requisitos: sistema iniciado y bases de datos en los contenedores de docker-compose.yml.
 # Registra pedidos de prueba y descuenta stock. Para volver al inicio: scripts\reiniciar-datos.ps1.
-param([int]$Fase = 0)
+param([int]$Fase = 5)
 . "$PSScriptRoot\entorno.ps1"
 Import-Entorno
 Add-Type -AssemblyName System.Net.Http

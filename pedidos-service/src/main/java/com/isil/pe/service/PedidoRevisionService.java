@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Revisión de pedidos, migrada de la PA4 al servicio dueño de los datos.
+ * Revisión de pedidos en el servicio dueño de los datos.
  * Un pedido existente y pendiente se revisa una sola vez. Revisar no toca el stock.
  */
 @Service

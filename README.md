@@ -247,7 +247,7 @@ La colección registra sus propios pedidos, por lo que se puede repetir. Cada ej
 powershell -ExecutionPolicy Bypass -File scripts\qa.ps1 -Fase 5
 ```
 
-Comprueba respuestas HTTP, pantallas, datos en MySQL y SQL Server, Eureka y fallos controlados. Detiene y vuelve a iniciar `pedidos-service` durante la ejecución. Necesita los contenedores y al menos 15 unidades de TEC-001; ejecute antes `reiniciar-datos.ps1`.
+Comprueba respuestas HTTP, pantallas, datos en MySQL y SQL Server, Eureka y fallos controlados. Detiene y vuelve a iniciar `pedidos-service` durante la ejecución. Necesita los contenedores, Postman CLI y al menos 15 unidades de TEC-001; ejecute antes `reiniciar-datos.ps1`.
 
 ### Fallos de MySQL
 
