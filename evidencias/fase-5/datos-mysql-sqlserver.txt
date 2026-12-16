@@ -1,4 +1,4 @@
-Datos que respaldan las capturas de evidencias/fase-5 (2026-12-16 11:22:24).
+Datos que respaldan las capturas de evidencias/fase-5 (2026-12-16 17:28:39).
 Stock inicial tras reiniciar-datos.ps1: LAP-001 = 10, MON-001 = 20, TEC-001 = 30.
 
 MySQL, pedidosdb
@@ -12,7 +12,7 @@ MySQL, pedidosdb
 +----+-----------+-------------+----------------------------+
 | id | pedido_id | observacion | fecha_revision             |
 +----+-----------+-------------+----------------------------+
-|  1 |         1 | Conforme    | 2026-12-16 11:22:18.091540 |
+|  1 |         1 | Conforme    | 2026-12-16 17:28:34.585446 |
 +----+-----------+-------------+----------------------------+
 
 MySQL, definición y permisos

@@ -1,4 +1,4 @@
-Solicitudes y respuestas por el Gateway, sin editar. 2026-12-16 11:22:03.
+Solicitudes y respuestas por el Gateway, sin editar. 2026-12-16 17:28:42.
 
 C1. Stock antes
 GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock
@@ -9,7 +9,7 @@ C1. Registrar pedido
 POST http://localhost:18080/api/v1/pedidos
 {"cliente":"Ana Torres","productoCodigo":"TEC-001","cantidad":2}
 201 application/json
-{"id":1,"cliente":"Ana Torres","productoCodigo":"TEC-001","productoNombre":"Teclado","precioUnitario":120.00,"cantidad":2,"total":240.00,"fecha":"2026-12-16T11:22:03.4121384"}
+{"id":1,"cliente":"Ana Torres","productoCodigo":"TEC-001","productoNombre":"Teclado","precioUnitario":120.00,"cantidad":2,"total":240.00,"fecha":"2026-12-16T17:28:42.9260601"}
 
 C1. Stock después
 GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock
@@ -20,13 +20,13 @@ C1. Registrar pedido
 POST http://localhost:18080/api/v1/pedidos
 {"cliente":"Luis Rojas","productoCodigo":"LAP-001","cantidad":1}
 201 application/json
-{"id":2,"cliente":"Luis Rojas","productoCodigo":"LAP-001","productoNombre":"Laptop","precioUnitario":2500.00,"cantidad":1,"total":2500.00,"fecha":"2026-12-16T11:22:03.4569289"}
+{"id":2,"cliente":"Luis Rojas","productoCodigo":"LAP-001","productoNombre":"Laptop","precioUnitario":2500.00,"cantidad":1,"total":2500.00,"fecha":"2026-12-16T17:28:42.9819169"}
 
 C1. Registrar pedido
 POST http://localhost:18080/api/v1/pedidos
 {"cliente":"Rosa Quispe","productoCodigo":"MON-001","cantidad":1}
 201 application/json
-{"id":3,"cliente":"Rosa Quispe","productoCodigo":"MON-001","productoNombre":"Monitor","precioUnitario":850.00,"cantidad":1,"total":850.00,"fecha":"2026-12-16T11:22:03.4867725"}
+{"id":3,"cliente":"Rosa Quispe","productoCodigo":"MON-001","productoNombre":"Monitor","precioUnitario":850.00,"cantidad":1,"total":850.00,"fecha":"2026-12-16T17:28:43.0275134"}
 
 C4. Observación vacía
 POST http://localhost:18080/api/v1/pedidos/1/revisiones
@@ -49,18 +49,18 @@ C2. Revisión válida
 POST http://localhost:18080/api/v1/pedidos/1/revisiones
 {"observacion":"Conforme"}
 201 application/json
-{"pedidoId":1,"revisado":true,"observacion":"Conforme","fechaRevision":"2026-12-16T11:22:03.526477"}
+{"pedidoId":1,"revisado":true,"observacion":"Conforme","fechaRevision":"2026-12-16T17:28:43.081236"}
 
-C3. La misma solicitud por segunda vez
+C3. Segunda revisión del mismo pedido
 POST http://localhost:18080/api/v1/pedidos/1/revisiones
-{"observacion":"Conforme"}
+{"observacion":"Segunda observación"}
 409 application/problem+json
 {"detail":"El pedido con ID 1 ya fue revisado.","instance":"/api/v1/pedidos/1/revisiones","status":409,"title":"Conflict"}
 
 C5. Listado REVISADO
 GET http://localhost:18080/api/v1/reportes/revisiones?estado=REVISADO
 200 application/json
-[{"pedidoId":1,"cliente":"Ana Torres","productoCodigo":"TEC-001","total":240.00,"revisado":true,"observacion":"Conforme","fechaRevision":"2026-12-16T11:22:03.526477"}]
+[{"pedidoId":1,"cliente":"Ana Torres","productoCodigo":"TEC-001","total":240.00,"revisado":true,"observacion":"Conforme","fechaRevision":"2026-12-16T17:28:43.081236"}]
 
 C5. Listado PENDIENTE
 GET http://localhost:18080/api/v1/reportes/revisiones?estado=PENDIENTE
@@ -76,4 +76,4 @@ C7. La reserva no está publicada
 POST http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/reservas
 {"cantidad":1}
 404 application/json
-{"timestamp":"2026-12-16T16:22:03.582Z","status":404,"error":"Not Found","path":"/api/v1/inventario/productos/codigo/TEC-001/reservas"}
+{"timestamp":"2026-12-16T22:28:43.152Z","status":404,"error":"Not Found","path":"/api/v1/inventario/productos/codigo/TEC-001/reservas"}

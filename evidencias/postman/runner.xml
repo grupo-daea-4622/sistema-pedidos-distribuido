@@ -1,102 +1,102 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="EI 4622 Supervisión de pedidos" tests="24" time="0.655">
-  <testsuite name="C1 Registro integrado / C1.1 Catálogo público" id="7c5fccca-c133-4758-b2ba-31781f19e2af" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.042">
-    <testcase name="responde 200" time="0.042" classname="C1RegistroIntegradoC11CatalogoPublico"/>
-    <testcase name="el producto de prueba tiene precio y stock para 3 unidades" time="0.042" classname="C1RegistroIntegradoC11CatalogoPublico"/>
+<testsuites name="EI 4622 Supervisión de pedidos" tests="24" time="0.412">
+  <testsuite name="C1 Registro integrado / C1.1 Catálogo público" id="8a608a50-1c6e-46a7-ae98-a8670ffd6b9b" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.026">
+    <testcase name="responde 200" time="0.026" classname="C1RegistroIntegradoC11CatalogoPublico"/>
+    <testcase name="el producto de prueba tiene precio y stock para 3 unidades" time="0.026" classname="C1RegistroIntegradoC11CatalogoPublico"/>
   </testsuite>
-  <testsuite name="C1 Registro integrado / C1.2 Stock antes" id="ec52cc9c-fb66-4fa6-aafc-dd0d1da0ca99" timestamp="2026-12-16T16:21:54.698Z" tests="1" failures="0" errors="0" time="0.014">
-    <testcase name="responde 200" time="0.014" classname="C1RegistroIntegradoC12StockAntes"/>
+  <testsuite name="C1 Registro integrado / C1.2 Stock antes" id="72d319a9-a420-4f3b-8d4a-45408142b60a" timestamp="2026-12-16T22:21:49.179Z" tests="1" failures="0" errors="0" time="0.012">
+    <testcase name="responde 200" time="0.012" classname="C1RegistroIntegradoC12StockAntes"/>
   </testsuite>
-  <testsuite name="C1 Registro integrado / C1.3 Registrar pedido" id="60d08502-ea4e-4e25-8c0f-36ae02a84dc2" timestamp="2026-12-16T16:21:54.698Z" tests="3" failures="0" errors="0" time="0.126">
-    <testcase name="responde 201" time="0.126" classname="C1RegistroIntegradoC13RegistrarPedido"/>
-    <testcase name="devuelve un ID y el producto pedido" time="0.126" classname="C1RegistroIntegradoC13RegistrarPedido"/>
-    <testcase name="total = precio del catálogo x cantidad" time="0.126" classname="C1RegistroIntegradoC13RegistrarPedido"/>
+  <testsuite name="C1 Registro integrado / C1.3 Registrar pedido" id="c0f085b6-c3d7-4fb6-b48a-b296394d42d3" timestamp="2026-12-16T22:21:49.179Z" tests="3" failures="0" errors="0" time="0.103">
+    <testcase name="responde 201" time="0.103" classname="C1RegistroIntegradoC13RegistrarPedido"/>
+    <testcase name="devuelve un ID y el producto pedido" time="0.103" classname="C1RegistroIntegradoC13RegistrarPedido"/>
+    <testcase name="total = precio del catálogo x cantidad" time="0.103" classname="C1RegistroIntegradoC13RegistrarPedido"/>
   </testsuite>
-  <testsuite name="C1 Registro integrado / C1.4 Stock después" id="0aa0fbaa-4f75-493a-8ef2-16f281dc091e" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.028">
-    <testcase name="responde 200" time="0.028" classname="C1RegistroIntegradoC14StockDespues"/>
-    <testcase name="baja exactamente 2 unidades" time="0.028" classname="C1RegistroIntegradoC14StockDespues"/>
+  <testsuite name="C1 Registro integrado / C1.4 Stock después" id="3dc50c51-4da4-4339-a0b9-6f1bef3d8052" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.024">
+    <testcase name="responde 200" time="0.024" classname="C1RegistroIntegradoC14StockDespues"/>
+    <testcase name="baja exactamente 2 unidades" time="0.024" classname="C1RegistroIntegradoC14StockDespues"/>
   </testsuite>
-  <testsuite name="C1 Registro integrado / C1.5 Registrar pedido que quedará pendiente" id="023f9f4e-469d-47a7-a32d-716c7093a5de" timestamp="2026-12-16T16:21:54.698Z" tests="1" failures="0" errors="0" time="0.136">
-    <testcase name="responde 201" time="0.136" classname="C1RegistroIntegradoC15RegistrarPedidoQueQuedaraPendiente"/>
+  <testsuite name="C1 Registro integrado / C1.5 Registrar pedido que quedará pendiente" id="618643e2-079f-4e67-a7aa-c258b8fc4e20" timestamp="2026-12-16T22:21:49.179Z" tests="1" failures="0" errors="0" time="0.045">
+    <testcase name="responde 201" time="0.045" classname="C1RegistroIntegradoC15RegistrarPedidoQueQuedaraPendiente"/>
   </testsuite>
-  <testsuite name="C4 Solicitudes inválidas / C4.1 Observación vacía" id="36137eb3-8f51-4326-9c9c-fcf7deeb7835" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.026">
-    <testcase name="responde 400" time="0.026" classname="C4SolicitudesInvalidasC41ObservacionVacia"/>
-    <testcase name="explica el error sin detalles técnicos" time="0.026" classname="C4SolicitudesInvalidasC41ObservacionVacia"/>
+  <testsuite name="C4 Solicitudes inválidas / C4.1 Observación vacía" id="55a9401c-063b-4b01-919f-06e40dec17c6" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="responde 400" time="0.008" classname="C4SolicitudesInvalidasC41ObservacionVacia"/>
+    <testcase name="explica el error sin detalles técnicos" time="0.008" classname="C4SolicitudesInvalidasC41ObservacionVacia"/>
   </testsuite>
-  <testsuite name="C4 Solicitudes inválidas / C4.2 El pedido sigue pendiente" id="e4d8f2b2-5389-41bf-996b-38d0db40f53a" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.023">
-    <testcase name="responde 200" time="0.023" classname="C4SolicitudesInvalidasC42ElPedidoSiguePendiente"/>
-    <testcase name="no hubo cambios parciales" time="0.023" classname="C4SolicitudesInvalidasC42ElPedidoSiguePendiente"/>
+  <testsuite name="C4 Solicitudes inválidas / C4.2 El pedido sigue pendiente" id="90b29489-cffd-4406-a770-12a0770db58e" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.026">
+    <testcase name="responde 200" time="0.026" classname="C4SolicitudesInvalidasC42ElPedidoSiguePendiente"/>
+    <testcase name="no hubo cambios parciales" time="0.026" classname="C4SolicitudesInvalidasC42ElPedidoSiguePendiente"/>
   </testsuite>
-  <testsuite name="C4 Solicitudes inválidas / C4.3 ID inexistente" id="21782bc7-6f7b-4abd-9bf3-b9219afdbcf2" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.016">
-    <testcase name="responde 404" time="0.016" classname="C4SolicitudesInvalidasC43IdInexistente"/>
-    <testcase name="nombra el ID buscado" time="0.016" classname="C4SolicitudesInvalidasC43IdInexistente"/>
+  <testsuite name="C4 Solicitudes inválidas / C4.3 ID inexistente" id="73458e9f-33ec-4d87-8a77-5e9d84be7000" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="responde 404" time="0.010" classname="C4SolicitudesInvalidasC43IdInexistente"/>
+    <testcase name="nombra el ID buscado" time="0.010" classname="C4SolicitudesInvalidasC43IdInexistente"/>
   </testsuite>
-  <testsuite name="C4 Solicitudes inválidas / C4.4 Estado inválido" id="521d7329-fb59-4a0b-8716-e7b2f6f12aea" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.007">
-    <testcase name="responde 400" time="0.007" classname="C4SolicitudesInvalidasC44EstadoInvalido"/>
-    <testcase name="indica los valores permitidos" time="0.007" classname="C4SolicitudesInvalidasC44EstadoInvalido"/>
+  <testsuite name="C4 Solicitudes inválidas / C4.4 Estado inválido" id="8ba213a2-f772-418e-bb67-520fe8674917" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="responde 400" time="0.006" classname="C4SolicitudesInvalidasC44EstadoInvalido"/>
+    <testcase name="indica los valores permitidos" time="0.006" classname="C4SolicitudesInvalidasC44EstadoInvalido"/>
   </testsuite>
-  <testsuite name="C2 Revisión válida / C2.1 Revisar pedido" id="437f7ead-81b0-4cf9-bfb6-dc1caf06e567" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.029">
-    <testcase name="responde 201" time="0.029" classname="C2RevisionValidaC21RevisarPedido"/>
-    <testcase name="cumple el contrato" time="0.029" classname="C2RevisionValidaC21RevisarPedido"/>
+  <testsuite name="C2 Revisión válida / C2.1 Revisar pedido" id="c1b07e48-944d-4b3d-ac16-11837f2dc40f" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="responde 201" time="0.015" classname="C2RevisionValidaC21RevisarPedido"/>
+    <testcase name="cumple el contrato" time="0.015" classname="C2RevisionValidaC21RevisarPedido"/>
   </testsuite>
-  <testsuite name="C2 Revisión válida / C2.2 Revisar no cambia el stock" id="1cd6cd04-9e4f-4938-8d3b-9347b64ffbbd" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.012">
+  <testsuite name="C2 Revisión válida / C2.2 Revisar no cambia el stock" id="52edeed1-d501-4022-962e-b90a34d3c05b" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.012">
     <testcase name="responde 200" time="0.012" classname="C2RevisionValidaC22RevisarNoCambiaElStock"/>
     <testcase name="descontó solo la unidad del segundo pedido" time="0.012" classname="C2RevisionValidaC22RevisarNoCambiaElStock"/>
   </testsuite>
-  <testsuite name="C3 Revisión duplicada / C3.1 Repetir la revisión" id="c008e68e-3639-459e-be78-88307c23ab87" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.016">
-    <testcase name="responde 409" time="0.016" classname="C3RevisionDuplicadaC31RepetirLaRevision"/>
-    <testcase name="informa que ya fue revisado" time="0.016" classname="C3RevisionDuplicadaC31RepetirLaRevision"/>
+  <testsuite name="C3 Revisión duplicada / C3.1 Repetir la revisión" id="876a58a2-90aa-4475-911d-685571e359eb" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="responde 409" time="0.010" classname="C3RevisionDuplicadaC31RepetirLaRevision"/>
+    <testcase name="informa que ya fue revisado" time="0.010" classname="C3RevisionDuplicadaC31RepetirLaRevision"/>
   </testsuite>
-  <testsuite name="C5 Filtros y resumen / C5.1 Listado REVISADO" id="47761536-f1af-46e6-9aea-642c26a9fe28" timestamp="2026-12-16T16:21:54.698Z" tests="3" failures="0" errors="0" time="0.029">
-    <testcase name="responde 200" time="0.029" classname="C5FiltrosYResumenC51ListadoRevisado"/>
-    <testcase name="solo trae revisados" time="0.029" classname="C5FiltrosYResumenC51ListadoRevisado"/>
-    <testcase name="el pedido aparece una vez con su primera observación" time="0.029" classname="C5FiltrosYResumenC51ListadoRevisado"/>
+  <testsuite name="C5 Filtros y resumen / C5.1 Listado REVISADO" id="0c52c609-c9d9-4ded-b861-fd147f6f6bc9" timestamp="2026-12-16T22:21:49.179Z" tests="3" failures="0" errors="0" time="0.012">
+    <testcase name="responde 200" time="0.012" classname="C5FiltrosYResumenC51ListadoRevisado"/>
+    <testcase name="solo trae revisados" time="0.012" classname="C5FiltrosYResumenC51ListadoRevisado"/>
+    <testcase name="el pedido aparece una vez con su primera observación" time="0.012" classname="C5FiltrosYResumenC51ListadoRevisado"/>
   </testsuite>
-  <testsuite name="C5 Filtros y resumen / C5.2 Listado PENDIENTE" id="d6d55edb-ead8-494c-b0e3-a2ff704d0f88" timestamp="2026-12-16T16:21:54.698Z" tests="3" failures="0" errors="0" time="0.027">
-    <testcase name="responde 200" time="0.027" classname="C5FiltrosYResumenC52ListadoPendiente"/>
-    <testcase name="solo trae pendientes" time="0.027" classname="C5FiltrosYResumenC52ListadoPendiente"/>
-    <testcase name="incluye el segundo pedido y excluye el revisado" time="0.027" classname="C5FiltrosYResumenC52ListadoPendiente"/>
+  <testsuite name="C5 Filtros y resumen / C5.2 Listado PENDIENTE" id="e0e91bed-1f3b-4a43-8673-8b8f47bb912a" timestamp="2026-12-16T22:21:49.179Z" tests="3" failures="0" errors="0" time="0.014">
+    <testcase name="responde 200" time="0.014" classname="C5FiltrosYResumenC52ListadoPendiente"/>
+    <testcase name="solo trae pendientes" time="0.014" classname="C5FiltrosYResumenC52ListadoPendiente"/>
+    <testcase name="incluye el segundo pedido y excluye el revisado" time="0.014" classname="C5FiltrosYResumenC52ListadoPendiente"/>
   </testsuite>
-  <testsuite name="C5 Filtros y resumen / C5.3 Listado sin filtro" id="f26892a3-2666-46f0-8bf5-338667c8b318" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.026">
-    <testcase name="responde 200" time="0.026" classname="C5FiltrosYResumenC53ListadoSinFiltro"/>
-    <testcase name="es la suma de ambos filtros" time="0.026" classname="C5FiltrosYResumenC53ListadoSinFiltro"/>
+  <testsuite name="C5 Filtros y resumen / C5.3 Listado sin filtro" id="3cd4cb36-19bb-4f5e-ac37-3470852dbd3b" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="responde 200" time="0.011" classname="C5FiltrosYResumenC53ListadoSinFiltro"/>
+    <testcase name="es la suma de ambos filtros" time="0.011" classname="C5FiltrosYResumenC53ListadoSinFiltro"/>
   </testsuite>
-  <testsuite name="C5 Filtros y resumen / C5.4 Resumen" id="f3a6c60c-9924-40c8-8821-aaf61dc21035" timestamp="2026-12-16T16:21:54.698Z" tests="4" failures="0" errors="0" time="0.014">
-    <testcase name="responde 200" time="0.014" classname="C5FiltrosYResumenC54Resumen"/>
-    <testcase name="los totales coinciden con los listados" time="0.014" classname="C5FiltrosYResumenC54Resumen"/>
-    <testcase name="hay al menos un revisado y un pendiente" time="0.014" classname="C5FiltrosYResumenC54Resumen"/>
-    <testcase name="el porcentaje corresponde a los totales" time="0.014" classname="C5FiltrosYResumenC54Resumen"/>
+  <testsuite name="C5 Filtros y resumen / C5.4 Resumen" id="a490c50a-2d5a-4467-be90-f833661cef7e" timestamp="2026-12-16T22:21:49.179Z" tests="4" failures="0" errors="0" time="0.011">
+    <testcase name="responde 200" time="0.011" classname="C5FiltrosYResumenC54Resumen"/>
+    <testcase name="los totales coinciden con los listados" time="0.011" classname="C5FiltrosYResumenC54Resumen"/>
+    <testcase name="hay al menos un revisado y un pendiente" time="0.011" classname="C5FiltrosYResumenC54Resumen"/>
+    <testcase name="el porcentaje corresponde a los totales" time="0.011" classname="C5FiltrosYResumenC54Resumen"/>
   </testsuite>
-  <testsuite name="C7 Infraestructura / C7.1 Registro en Eureka" id="10251295-009e-4282-b3db-b6e4e4a703d7" timestamp="2026-12-16T16:21:54.698Z" tests="4" failures="0" errors="0" time="0.004">
-    <testcase name="responde 200" time="0.004" classname="C7InfraestructuraC71RegistroEnEureka"/>
-    <testcase name="API-GATEWAY está UP" time="0.004" classname="C7InfraestructuraC71RegistroEnEureka"/>
-    <testcase name="PEDIDOS-SERVICE está UP" time="0.004" classname="C7InfraestructuraC71RegistroEnEureka"/>
-    <testcase name="PEDIDOS-REPORTES-SERVICE está UP" time="0.004" classname="C7InfraestructuraC71RegistroEnEureka"/>
+  <testsuite name="C7 Infraestructura / C7.1 Registro en Eureka" id="b909eb44-1744-4e15-adc3-945cc5bfdff4" timestamp="2026-12-16T22:21:49.179Z" tests="4" failures="0" errors="0" time="0.003">
+    <testcase name="responde 200" time="0.003" classname="C7InfraestructuraC71RegistroEnEureka"/>
+    <testcase name="API-GATEWAY está UP" time="0.003" classname="C7InfraestructuraC71RegistroEnEureka"/>
+    <testcase name="PEDIDOS-SERVICE está UP" time="0.003" classname="C7InfraestructuraC71RegistroEnEureka"/>
+    <testcase name="PEDIDOS-REPORTES-SERVICE está UP" time="0.003" classname="C7InfraestructuraC71RegistroEnEureka"/>
   </testsuite>
-  <testsuite name="C7 Infraestructura / C7.2 Health de discovery-server" id="26bc07fb-3381-4c7e-bad5-94985f9b364c" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.006">
-    <testcase name="responde 200" time="0.006" classname="C7InfraestructuraC72HealthDeDiscoveryServer"/>
-    <testcase name="estado UP" time="0.006" classname="C7InfraestructuraC72HealthDeDiscoveryServer"/>
+  <testsuite name="C7 Infraestructura / C7.2 Health de discovery-server" id="c608efc7-e4b2-4af3-ab78-23e4ee8a9f04" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="responde 200" time="0.004" classname="C7InfraestructuraC72HealthDeDiscoveryServer"/>
+    <testcase name="estado UP" time="0.004" classname="C7InfraestructuraC72HealthDeDiscoveryServer"/>
   </testsuite>
-  <testsuite name="C7 Infraestructura / C7.3 Health de api-gateway" id="9fe228ec-9aba-4c8b-aff6-76cdd51727e2" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.006">
-    <testcase name="responde 200" time="0.006" classname="C7InfraestructuraC73HealthDeApiGateway"/>
-    <testcase name="estado UP" time="0.006" classname="C7InfraestructuraC73HealthDeApiGateway"/>
+  <testsuite name="C7 Infraestructura / C7.3 Health de api-gateway" id="81404d29-3189-4d2a-b7b7-f041a022bec8" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="responde 200" time="0.004" classname="C7InfraestructuraC73HealthDeApiGateway"/>
+    <testcase name="estado UP" time="0.004" classname="C7InfraestructuraC73HealthDeApiGateway"/>
   </testsuite>
-  <testsuite name="C7 Infraestructura / C7.4 Health de pedidos-service" id="85c9cf2a-cf67-4221-8602-1a11575a2ef8" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.009">
-    <testcase name="responde 200" time="0.009" classname="C7InfraestructuraC74HealthDePedidosService"/>
-    <testcase name="estado UP" time="0.009" classname="C7InfraestructuraC74HealthDePedidosService"/>
+  <testsuite name="C7 Infraestructura / C7.4 Health de pedidos-service" id="a1ce3f8c-f010-43c9-92e2-87ad4933c726" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="responde 200" time="0.006" classname="C7InfraestructuraC74HealthDePedidosService"/>
+    <testcase name="estado UP" time="0.006" classname="C7InfraestructuraC74HealthDePedidosService"/>
   </testsuite>
-  <testsuite name="C7 Infraestructura / C7.5 Health de pedidos-reportes-service" id="26787147-a750-4535-b8e9-801b709481bf" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.009">
-    <testcase name="responde 200" time="0.009" classname="C7InfraestructuraC75HealthDePedidosReportesService"/>
-    <testcase name="estado UP" time="0.009" classname="C7InfraestructuraC75HealthDePedidosReportesService"/>
+  <testsuite name="C7 Infraestructura / C7.5 Health de pedidos-reportes-service" id="7d98444c-2874-4347-98fc-ca268681ca70" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="responde 200" time="0.006" classname="C7InfraestructuraC75HealthDePedidosReportesService"/>
+    <testcase name="estado UP" time="0.006" classname="C7InfraestructuraC75HealthDePedidosReportesService"/>
   </testsuite>
-  <testsuite name="C7 Infraestructura / C7.6 La reserva no está publicada" id="e58c975f-92ae-4dae-ac6f-72a844d99fe6" timestamp="2026-12-16T16:21:54.698Z" tests="1" failures="0" errors="0" time="0.021">
-    <testcase name="responde 404" time="0.021" classname="C7InfraestructuraC76LaReservaNoEstaPublicada"/>
+  <testsuite name="C7 Infraestructura / C7.6 La reserva no está publicada" id="16e51706-b41d-4aff-a937-dbbabc59ab31" timestamp="2026-12-16T22:21:49.179Z" tests="1" failures="0" errors="0" time="0.018">
+    <testcase name="responde 404" time="0.018" classname="C7InfraestructuraC76LaReservaNoEstaPublicada"/>
   </testsuite>
-  <testsuite name="C7 Infraestructura / C7.7 El listado interno no está publicado" id="63178c88-63c5-4481-b7db-1b770a496cd1" timestamp="2026-12-16T16:21:54.698Z" tests="1" failures="0" errors="0" time="0.007">
-    <testcase name="responde 404" time="0.007" classname="C7InfraestructuraC77ElListadoInternoNoEstaPublicado"/>
+  <testsuite name="C7 Infraestructura / C7.7 El listado interno no está publicado" id="23d467b1-f73e-4652-b715-4af9e198853e" timestamp="2026-12-16T22:21:49.179Z" tests="1" failures="0" errors="0" time="0.006">
+    <testcase name="responde 404" time="0.006" classname="C7InfraestructuraC77ElListadoInternoNoEstaPublicado"/>
   </testsuite>
-  <testsuite name="C7 Infraestructura / C7.8 Ruta previa de Reportes" id="8fea61bc-6629-4232-a0c6-1ae488df824c" timestamp="2026-12-16T16:21:54.698Z" tests="2" failures="0" errors="0" time="0.022">
-    <testcase name="responde 200" time="0.022" classname="C7InfraestructuraC78RutaPreviaDeReportes"/>
-    <testcase name="mismo ID" time="0.022" classname="C7InfraestructuraC78RutaPreviaDeReportes"/>
+  <testsuite name="C7 Infraestructura / C7.8 Ruta previa de Reportes" id="55eff434-b262-44a9-8b22-9fcc23914449" timestamp="2026-12-16T22:21:49.179Z" tests="2" failures="0" errors="0" time="0.020">
+    <testcase name="responde 200" time="0.020" classname="C7InfraestructuraC78RutaPreviaDeReportes"/>
+    <testcase name="mismo ID" time="0.020" classname="C7InfraestructuraC78RutaPreviaDeReportes"/>
   </testsuite>
 </testsuites>
