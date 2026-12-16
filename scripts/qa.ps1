@@ -84,7 +84,7 @@ function Test-CodigoActual {
 
 # ---------- Fase 0: base S15 funcionando ----------
 function Test-Fase0 {
-  if ((Get-StockSqlServer 'TEC-001') -lt 3) { throw 'Stock insuficiente de TEC-001. Ejecute scripts\reiniciar-datos.ps1.' }
+  if ((Get-StockSqlServer 'TEC-001') -lt 8) { throw 'Stock insuficiente de TEC-001. Ejecute scripts\reiniciar-datos.ps1.' }
 
   $apps = (Invoke-Http GET 'http://localhost:8761/eureka/apps' -Cliente $ApiJson).Json.applications.application
   foreach ($nombre in 'API-GATEWAY', 'PEDIDOS-SERVICE', 'PEDIDOS-REPORTES-SERVICE') {
@@ -149,6 +149,110 @@ function Test-Fase0 {
   Test-Igual 'F0 Web' 'GET /pedidos como consulta' 200 $vista.Estado
   Test-Igual 'F0 Web' 'POST /pedidos como consulta' 403 (Invoke-Http POST "$Web/pedidos" -Formulario @{ cliente = 'QA'; productoCodigo = 'TEC-001'; cantidad = 1; _csrf = (Get-TokenCsrf $vista.Texto) } -Cliente $consulta).Estado
   Test-Igual 'F0 Web' 'GET /reportes/pedidos como operador' 200 (Invoke-Http GET "$Web/reportes/pedidos?cliente=QA" -Cliente $operador).Estado
+}
+
+# ---------- Datos comunes de las fases de revisión ----------
+function Send-Revision($Base, $Id, $Observacion) {
+  Invoke-Http POST "$Base/api/v1/pedidos/$Id/revisiones" (@{ observacion = $Observacion } | ConvertTo-Json -Compress)
+}
+
+# Bandera del pedido, cantidad de revisiones y texto guardado.
+function Get-RevisionMySql($Id) {
+  Invoke-MySql "SELECT CONCAT_WS('|', p.revisado, COUNT(r.id), COALESCE(MAX(r.observacion), '-')) FROM pedido p LEFT JOIN pedido_revision r ON r.pedido_id = p.id WHERE p.id = $Id GROUP BY p.id, p.revisado;"
+}
+
+function Get-IdsMySql($Condicion) { Invoke-MySql "SELECT COALESCE(GROUP_CONCAT(id ORDER BY id DESC), 'ninguno') FROM pedido WHERE $Condicion;" }
+
+# ---------- Fase 1: revisión transaccional en pedidos-service ----------
+function Test-Fase1 {
+  $directo = 'http://localhost:8085'
+  $id = (New-Pedido 'QA Revisión' 'TEC-001' 1).Json.id
+  $pendiente = (New-Pedido 'QA Pendiente' 'TEC-001' 1).Json.id
+  $stock = Get-StockSqlServer 'TEC-001'
+
+  foreach ($caso in @(@('vacía', ''), @('con espacios', '   '), @('de 251 caracteres', ('x' * 251)))) {
+    Test-Igual 'F1 Validación' "observación $($caso[0])" 400 (Send-Revision $directo $id $caso[1]).Estado
+  }
+  Test-Igual 'F1 Validación' 'sin cambios parciales en MySQL' '0|0|-' (Get-RevisionMySql $id)
+
+  $r = Send-Revision $directo $id 'Conforme, revisión válida'
+  Test-Igual 'F1 Revisión' 'POST revisión válida' "201|$id|True|Conforme, revisión válida" "$($r.Estado)|$($r.Json.pedidoId)|$($r.Json.revisado)|$($r.Json.observacion)"
+  Test-Igual 'F1 Revisión' 'bandera y fila única en MySQL' '1|1' ((Get-RevisionMySql $id) -replace '\|[^|]*$')
+  $guardada = Invoke-MySql "SELECT DATE_FORMAT(fecha_revision, '%Y-%m-%dT%H:%i:%s') FROM pedido_revision WHERE pedido_id = $id;"
+  Test-Igual 'F1 Revisión' 'fechaRevision igual a la guardada' $guardada "$($r.Json.fechaRevision)".Substring(0, 19)
+  Test-Igual 'F1 Duplicada' 'segunda revisión' 409 (Send-Revision $directo $id 'Segunda').Estado
+  Test-Igual 'F1 Duplicada' 'observación y filas sin cambios' 'Conforme|1' (Invoke-MySql "SELECT CONCAT_WS('|', LEFT(MAX(observacion), 8), COUNT(*)) FROM pedido_revision WHERE pedido_id = $id;")
+  Test-Igual 'F1 Validación' 'ID inexistente' 404 (Send-Revision $directo 99999999 'Conforme').Estado
+  Test-Igual 'F1 Validación' 'ID cero' 400 (Send-Revision $directo 0 'Conforme').Estado
+  Test-Igual 'F1 Revisión' 'stock sin cambios' $stock (Get-StockSqlServer 'TEC-001')
+
+  $lista = "$directo/api/v1/pedidos/revisiones"
+  Test-Igual 'F1 Listado' 'REVISADO coincide con MySQL' (Get-IdsMySql 'revisado = TRUE') (@((Invoke-Http GET "${lista}?estado=REVISADO").Json.pedidoId) -join ',')
+  Test-Igual 'F1 Listado' 'PENDIENTE coincide con MySQL' (Get-IdsMySql 'revisado = FALSE') (@((Invoke-Http GET "${lista}?estado=PENDIENTE").Json.pedidoId) -join ',')
+  Test-Igual 'F1 Listado' 'sin filtro coincide con MySQL' (Get-IdsMySql 'TRUE') (@((Invoke-Http GET $lista).Json.pedidoId) -join ',')
+  Test-Igual 'F1 Listado' 'estado desconocido' 400 (Invoke-Http GET "${lista}?estado=ANULADO").Estado
+  Test-Igual 'F1 Permisos' 'spedidos_reportes sin acceso a pedido_revision' 0 (Invoke-MySql "SELECT COUNT(*) FROM information_schema.table_privileges WHERE grantee LIKE '''spedidos_reportes''%' AND table_name = 'pedido_revision';")
+}
+
+# ---------- Fase 2: consultas de revisiones en Reportes ----------
+function Test-Fase2 {
+  $lista = "$Gateway/api/v1/reportes/revisiones"
+  foreach ($caso in @(@('REVISADO', 'revisado = TRUE'), @('PENDIENTE', 'revisado = FALSE'))) {
+    $r = Invoke-Http GET "${lista}?estado=$($caso[0])"
+    Test-Igual 'F2 Listado' "$($caso[0]) coincide con MySQL" "200 $(Get-IdsMySql $caso[1])" "$($r.Estado) $(@($r.Json.pedidoId) -join ',')"
+  }
+  Test-Igual 'F2 Listado' 'mismo JSON que pedidos-service' (Invoke-Http GET 'http://localhost:8085/api/v1/pedidos/revisiones').Texto (Invoke-Http GET $lista).Texto
+  Test-Igual 'F2 Listado' 'estado desconocido' 400 (Invoke-Http GET "${lista}?estado=ANULADO").Estado
+  $r = Invoke-Http GET "$Gateway/api/v1/reportes/estadisticas/revisiones"
+  $esperado = Invoke-MySql "SELECT CONCAT_WS('|', COUNT(*), SUM(revisado), SUM(NOT revisado), ROUND(100 * SUM(revisado) / COUNT(*), 2)) FROM pedido;"
+  $porcentaje = ([decimal]$r.Json.porcentajeRevisado).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture)
+  Test-Igual 'F2 Resumen' 'totales y porcentaje de MySQL' "200 $esperado" "$($r.Estado) $($r.Json.totalPedidos)|$($r.Json.totalRevisados)|$($r.Json.totalPendientes)|$porcentaje"
+}
+
+# ---------- Fase 3: rutas del Gateway ----------
+function Test-Fase3 {
+  $id = (New-Pedido 'QA Gateway' 'TEC-001' 1).Json.id
+  Test-Igual 'F3 Ruta pública' 'POST revisión' "201 $id" ("{0} {1}" -f ($r = Send-Revision $Gateway $id 'Conforme').Estado, $r.Json.pedidoId)
+  Test-Igual 'F3 Ruta pública' 'POST revisión repetida' 409 (Send-Revision $Gateway $id 'Otra').Estado
+  Test-Igual 'F3 Ruta pública' 'POST revisión vacía' 400 (Send-Revision $Gateway $id '').Estado
+  Test-Igual 'F3 Ruta pública' 'POST revisión de ID inexistente' 404 (Send-Revision $Gateway 99999999 'Conforme').Estado
+  Test-Igual 'F3 No publicada' 'GET /api/v1/pedidos/revisiones' 404 (Invoke-Http GET "$Gateway/api/v1/pedidos/revisiones").Estado
+  $stock = Get-StockSqlServer 'TEC-001'
+  Test-Igual 'F3 No publicada' 'POST de reserva' 404 (Invoke-Http POST "$Gateway/api/v1/inventario/productos/codigo/TEC-001/reservas" '{"cantidad":1}').Estado
+  Test-Igual 'F3 No publicada' 'POST de reserva con la ruta interna' 404 (Invoke-Http POST "$Gateway/inventario-service/api/inventario/productos/codigo/TEC-001/reservas" '{"cantidad":1}').Estado
+  Test-Igual 'F3 No publicada' 'stock sin cambios' $stock (Get-StockSqlServer 'TEC-001')
+}
+
+# ---------- Fase 4: pantalla de supervisión ----------
+function Test-Fase4 {
+  $vista = "$Web/supervision/pedidos"
+  $id = (New-Pedido 'QA Supervisión' 'TEC-001' 1).Json.id
+  Test-Igual 'F4 Seguridad' 'sin sesión redirige a login' 302 (Invoke-Http GET $vista).Estado
+  $operador = Open-SesionWeb 'operador' $env:PEDIDOS_OPERADOR_PASSWORD
+  $consulta = Open-SesionWeb 'consulta' $env:PEDIDOS_CONSULTA_PASSWORD
+
+  $pagina = Invoke-Http GET $vista -Cliente $consulta
+  $verPedido = $pagina.Texto.Contains('id="pedido-' + $id + '"')
+  Test-Igual 'F4 Seguridad' 'consulta ve la lista sin formularios de revisión' '200 True False' "$($pagina.Estado) $verPedido $($pagina.Texto.Contains('/revisar'))"
+  Test-Igual 'F4 Seguridad' 'consulta no puede revisar' 403 (Invoke-Http POST "$vista/$id/revisar" -Formulario @{ observacion = 'No'; _csrf = (Get-TokenCsrf $pagina.Texto) } -Cliente $consulta).Estado
+  Test-Igual 'F4 Seguridad' 'operador sin token CSRF' 403 (Invoke-Http POST "$vista/$id/revisar" -Formulario @{ observacion = 'No' } -Cliente $operador).Estado
+
+  $token = Get-TokenCsrf (Invoke-Http GET $vista -Cliente $operador).Texto
+  $r = Invoke-Http POST "$vista/$id/revisar" -Formulario @{ observacion = '   '; _csrf = $token } -Cliente $operador
+  Test-Igual 'F4 Errores' 'observación vacía: mensaje y sin cambios' '400 True 0|0|-' "$($r.Estado) $($r.Texto -match 'La observación es obligatoria') $(Get-RevisionMySql $id)"
+  $r = Invoke-Http POST "$vista/$id/revisar" -Formulario @{ observacion = 'Visto <b>web</b>'; _csrf = $token } -Cliente $operador
+  Test-Igual 'F4 PRG' 'revisión válida redirige' '302 True' "$($r.Estado) $($r.Destino -match '/supervision/pedidos$')"
+  $pagina = Invoke-Http GET $vista -Cliente $operador
+  Test-Igual 'F4 PRG' 'confirmación y observación escapada' 'True True' "$($pagina.Texto.Contains('Pedido #' + $id + ' revisado correctamente')) $($pagina.Texto.Contains('Visto &lt;b&gt;web&lt;/b&gt;'))"
+  Test-Igual 'F4 PRG' 'el aviso no se repite al recargar' False ((Invoke-Http GET $vista -Cliente $operador).Texto -match 'revisado correctamente')
+  $r = Invoke-Http POST "$vista/$id/revisar" -Formulario @{ observacion = 'Otra'; _csrf = $token } -Cliente $operador
+  Test-Igual 'F4 Errores' 'revisión repetida' '409 True' "$($r.Estado) $($r.Texto.Contains('El pedido con ID ' + $id + ' ya fue revisado'))"
+
+  $resumen = (Invoke-Http GET "$Gateway/api/v1/reportes/estadisticas/revisiones").Json
+  foreach ($campo in 'totalPedidos', 'totalRevisados', 'totalPendientes') {
+    Test-Igual 'F4 Resumen' "$campo igual a Reportes" $resumen.$campo ([regex]::Match($pagina.Texto, 'id="' + $campo + '">(\d+)<').Groups[1].Value)
+  }
+  Test-Igual 'F4 Filtro' 'PENDIENTE no muestra revisados' '200 False' ("{0} {1}" -f ($r = Invoke-Http GET "${vista}?estado=PENDIENTE" -Cliente $operador).Estado, ($r.Texto -match 'estado-revisado'))
 }
 
 $ApiJson = New-Cliente
