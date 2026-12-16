@@ -77,6 +77,8 @@
             </form>
         </div>
 
+        <%-- Sin resumen, la consulta falló: una tabla vacía diría que no hay pedidos. --%>
+        <c:if test="${not empty resumen}">
         <div class="tabla-scroll">
             <table>
                 <thead>
@@ -139,6 +141,7 @@
                 </tbody>
             </table>
         </div>
+        </c:if>
     </section>
 </div>
 </body>
