@@ -1,0 +1,14 @@
+# Claves locales
+.env
+
+# Compilados
+target/
+
+# Ejecución local
+logs/
+.run/
+
+# Editores
+.idea/
+.vscode/
+*.iml

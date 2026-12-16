@@ -1,0 +1,47 @@
+# Solo las dos bases de datos. Es opcional: también sirven instalaciones
+# normales de MySQL 8 y SQL Server 2025 en los mismos puertos.
+name: ei4622
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD en .env}
+      PEDIDOS_DB_PASSWORD: ${PEDIDOS_DB_PASSWORD:?Falta PEDIDOS_DB_PASSWORD en .env}
+      REPORTES_DB_PASSWORD: ${REPORTES_DB_PASSWORD:?Falta REPORTES_DB_PASSWORD en .env}
+      TZ: America/Lima
+    command: ["--default-time-zone=-05:00", "--innodb-buffer-pool-size=64M", "--performance-schema=OFF"]
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-datos:/var/lib/mysql
+      - ./database/mysql:/sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -uroot -h127.0.0.1 -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Falta MSSQL_SA_PASSWORD en .env}
+      MSSQL_MEMORY_LIMIT_MB: "1024"
+      INVENTARIO_DB_PASSWORD: ${INVENTARIO_DB_PASSWORD:?Falta INVENTARIO_DB_PASSWORD en .env}
+      TZ: America/Lima
+    ports:
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - sqlserver-datos:/var/opt/mssql
+      - ./inventario-service/database:/sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=$$MSSQL_SA_PASSWORD /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -Q 'SELECT 1' -b"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+volumes:
+  mysql-datos:
+  sqlserver-datos:

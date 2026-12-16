@@ -1,0 +1,6 @@
+# Los proyectos base conservan sus finales de línea originales.
+/database/** text eol=lf
+/scripts/*.ps1 text eol=crlf
+*.png binary
+*.pdf binary
+*.jar binary
