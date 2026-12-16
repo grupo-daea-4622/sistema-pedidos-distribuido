@@ -6,6 +6,12 @@
 Import-Entorno
 Set-CarpetaSockets
 
+# Todo corre en este equipo, así que los servicios se registran en Eureka como localhost.
+# Con el nombre del equipo, las llamadas dependerían de que la red sepa resolverlo.
+$env:SPRING_CLOUD_CLIENT_HOSTNAME = 'localhost'
+$env:EUREKA_INSTANCE_HOSTNAME = 'localhost'
+$env:EUREKA_INSTANCE_IP_ADDRESS = '127.0.0.1'
+
 $logs = Join-Path $Raiz 'logs'
 New-Item -ItemType Directory -Force $logs, (Join-Path $Raiz '.run') | Out-Null
 
@@ -78,19 +84,22 @@ foreach ($p in $proyectos) {
   }
 }
 
-# Un servicio recién iniciado figura DOWN en Eureka hasta su siguiente aviso, y los demás
-# renuevan su copia del registro cada pocos segundos. Mientras tanto el Gateway puede fallar,
-# así que el sistema está listo solo cuando todo responde bien en una misma vuelta.
+# Un servicio recién iniciado se registra UP, pasa a DOWN hasta su primer control de salud y
+# vuelve a UP unos 5 segundos después. El Gateway y Reportes renuevan su copia del registro cada
+# 5 segundos, así que pueden recibir ese DOWN cuando todo parecía bien. Por eso el sistema está
+# listo solo si todo responde durante 18 segundos seguidos.
 Write-Host 'Esperando a que Eureka y el Gateway se estabilicen...'
 $limite = (Get-Date).AddMinutes(4)
+$bienDesde = $null
 $urls = @($proyectos | ForEach-Object { $_.Url }) + 'http://localhost:18080/api/v1/inventario/productos',
   'http://localhost:18080/api/v1/pedidos', 'http://localhost:18080/api/v1/reportes/estadisticas/resumen'
 while ($true) {
-  # Primero Eureka: si ya publica UP, el Gateway no volverá a recibir un DOWN anterior.
   $pendientes = @('API-GATEWAY', 'PEDIDOS-REPORTES-SERVICE', 'PEDIDOS-SERVICE' | Where-Object { $_ -notin (Get-ServiciosUp) })
   $pendientes += @($urls | Where-Object { (Get-EstadoHttp $_) -ne 200 })
-  if (-not $pendientes) { break }
-  if ((Get-Date) -gt $limite) { throw "No responde: $($pendientes -join ', ')." }
+  if ($pendientes) { $bienDesde = $null }
+  elseif (-not $bienDesde) { $bienDesde = Get-Date }
+  elseif (((Get-Date) - $bienDesde).TotalSeconds -ge 18) { break }
+  if ((Get-Date) -gt $limite) { throw "El sistema no se estabilizó. Sin respuesta: $($pendientes -join ', ')." }
   Start-Sleep -Seconds 3
 }
 
