@@ -8,8 +8,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
@@ -211,7 +211,7 @@ public class InventarioRestClient implements InventarioClient {
    *   <li>
    *     Si no es posible establecer la comunicación o se supera
    *     el tiempo de espera, se procesa mediante
-   *     {@link #noDisponible(ResourceAccessException)}.
+   *     {@link #noDisponible(RestClientException)}.
    *   </li>
    * </ul>
    *
@@ -236,7 +236,7 @@ public class InventarioRestClient implements InventarioClient {
       return productos == null ? List.of() : productos;
     } catch (RestClientResponseException e) {
       throw convertirError(e);
-    } catch (ResourceAccessException e) {
+    } catch (RestClientException e) {
       throw noDisponible(e);
     }
   }
@@ -314,7 +314,7 @@ public class InventarioRestClient implements InventarioClient {
           .body(ReservaStockResponse.class);
     } catch (RestClientResponseException e) {
       throw convertirError(e);
-    } catch (ResourceAccessException e) {
+    } catch (RestClientException e) {
       throw noDisponible(e);
     }
   }
@@ -379,7 +379,7 @@ public class InventarioRestClient implements InventarioClient {
    * Convierte un problema de comunicación con el servicio remoto
    * en una excepción específica de disponibilidad.
    *
-   * <p>{@link ResourceAccessException} representa situaciones en
+   * <p>{@link RestClientException} representa situaciones en
    * las que la aplicación no obtuvo una respuesta HTTP válida
    * porque existió un problema de infraestructura o comunicación.</p>
    *
@@ -391,6 +391,7 @@ public class InventarioRestClient implements InventarioClient {
    *   <li>No es posible establecer la conexión.</li>
    *   <li>Se supera el timeout de conexión.</li>
    *   <li>Se supera el timeout de lectura.</li>
+   *   <li>El servidor cierra la conexión sin responder.</li>
    * </ul>
    *
    * <p>Es importante diferenciar este escenario de
@@ -400,7 +401,7 @@ public class InventarioRestClient implements InventarioClient {
    * RestClientResponseException
    *     -> hubo respuesta HTTP, pero fue de error.
    *
-   * ResourceAccessException
+   * RestClientException (los demás casos)
    *     -> no se pudo completar correctamente la comunicación.
    * </pre>
    *
@@ -410,7 +411,7 @@ public class InventarioRestClient implements InventarioClient {
    * @return excepción que representa que el servicio de Inventario
    *         no se encuentra disponible
    */
-  private InventarioNoDisponibleException noDisponible(ResourceAccessException cause) {
+  private InventarioNoDisponibleException noDisponible(RestClientException cause) {
     return new InventarioNoDisponibleException(
         "El servicio de inventario no se encuentra disponible o excedió el tiempo de espera.",
         cause
