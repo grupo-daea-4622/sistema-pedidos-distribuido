@@ -3,6 +3,7 @@ package com.isil.edu.pe.spedidos.controller;
 import com.isil.edu.pe.spedidos.client.inventario.InventarioNoDisponibleException;
 import com.isil.edu.pe.spedidos.controller.dto.PedidoDto;
 import com.isil.edu.pe.spedidos.exception.PedidoException;
+import com.isil.edu.pe.spedidos.exception.PedidosRemotoException;
 import com.isil.edu.pe.spedidos.service.PedidoRemotoService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -109,6 +110,8 @@ public class PedidoController {
       return "pedidos";
     } catch (InventarioNoDisponibleException e) {
       return mostrarServicioNoDisponible(model, response, e.getMessage());
+    } catch (PedidosRemotoException e) {
+      return mostrarServicioNoDisponible(model, response, e.getMessage());
     } catch (RuntimeException e) {
       log.error("Error inesperado al cargar la pantalla de pedidos.", e);
       return mostrarErrorGeneral(model, response);
@@ -164,6 +167,10 @@ public class PedidoController {
     } catch (PedidoException e) {
       return mostrarErrorNegocio(model, response, cliente, productoCodigo, cantidad,
           e.getMessage());
+    } catch (PedidosRemotoException e) {
+      // El mensaje pide comprobar pedidos y stock: la reserva pudo quedar confirmada.
+      log.warn("Registro sin confirmar: {}", String.valueOf(e.getCause()));
+      return mostrarServicioNoDisponible(model, response, e.getMessage());
     } catch (RuntimeException e) {
       log.error("Error inesperado al registrar un pedido.", e);
       return mostrarErrorGeneral(model, response);

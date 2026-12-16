@@ -45,3 +45,17 @@ code { font-family: Consolas, monospace; }
     .titulo-tabla-acciones { flex-direction: column; align-items: stretch; }
     .titulo-tabla-acciones .boton-link { align-self: flex-start; }
 }
+
+/* Supervisión de pedidos */
+.resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; margin: 0; }
+.resumen div { border: 1px solid #e0e3e7; border-radius: 8px; padding: 14px 16px; }
+.resumen dt { color: #5f6368; font-weight: 600; }
+.resumen dd { margin: 4px 0 0; font-size: 1.6rem; font-weight: 700; }
+.filtro { display: flex; align-items: end; gap: 10px; margin-bottom: 16px; }
+.form-revision { display: flex; gap: 8px; }
+.form-revision input[name="observacion"] { flex: 1; min-width: 160px; }
+.estado { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .84rem; font-weight: 700; white-space: nowrap; }
+.estado-revisado { background: #e3f4e6; color: #1b5e2a; }
+.estado-pendiente { background: #fff3d6; color: #7a4b00; }
+.importe { white-space: nowrap; }
+p.flujo { margin: 0 0 24px; white-space: normal; }
