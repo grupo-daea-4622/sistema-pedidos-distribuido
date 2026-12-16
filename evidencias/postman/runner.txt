@@ -1,0 +1,179 @@
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+EI 4622 Supervisi├│n de pedidos
+
+Folder C1 Registro integrado
+Sub-folder C1.1 Cat├ílogo p├║blico
+
+  GET http://localhost:18080/api/v1/inventario/productos [200 OK, 417 B, 31 ms]
+  Pass  responde 200
+  Pass  el producto de prueba tiene precio y stock para 3 unidades
+
+Sub-folder C1.2 Stock antes
+
+  GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock [200 OK, 220 B, 16 ms]
+  Pass  responde 200
+
+Sub-folder C1.3 Registrar pedido
+
+  POST http://localhost:18080/api/v1/pedidos [201 Created, 345 B, 63 ms]
+  Pass  responde 201
+  Pass  devuelve un ID y el producto pedido
+  Pass  total = precio del cat├ílogo x cantidad
+
+Sub-folder C1.4 Stock despu├®s
+
+  GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock [200 OK, 220 B, 14 ms]
+  Pass  responde 200
+  Pass  baja exactamente 2 unidades
+
+Sub-folder C1.5 Registrar pedido que quedar├í pendiente
+
+  POST http://localhost:18080/api/v1/pedidos [201 Created, 345 B, 44 ms]
+  Pass  responde 201
+
+Folder C4 Solicitudes inv├ílidas
+Sub-folder C4.1 Observaci├│n vac├¡a
+
+  POST http://localhost:18080/api/v1/pedidos/7/revisiones [400 Bad Request, 273 B, 10 ms]
+  Pass  responde 400
+  Pass  explica el error sin detalles t├®cnicos
+
+Sub-folder C4.2 El pedido sigue pendiente
+
+  GET http://localhost:18080/api/v1/reportes/revisiones?estado=PENDIENTE [200 OK, 864 B, 27 ms]
+  Pass  responde 200
+  Pass  no hubo cambios parciales
+
+Sub-folder C4.3 ID inexistente
+
+  POST http://localhost:18080/api/v1/pedidos/99999999/revisiones [404 Not Found, 310 B, 13 ms]
+  Pass  responde 404
+  Pass  nombra el ID buscado
+
+Sub-folder C4.4 Estado inv├ílido
+
+  GET http://localhost:18080/api/v1/reportes/revisiones?estado=ANULADO [400 Bad Request, 305 B, 8 ms]
+  Pass  responde 400
+  Pass  indica los valores permitidos
+
+Folder C2 Revisi├│n v├ílida
+Sub-folder C2.1 Revisar pedido
+
+  POST http://localhost:18080/api/v1/pedidos/7/revisiones [201 Created, 262 B, 23 ms]
+  Pass  responde 201
+  Pass  cumple el contrato
+
+Sub-folder C2.2 Revisar no cambia el stock
+
+  GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock [200 OK, 220 B, 15 ms]
+  Pass  responde 200
+  Pass  descont├│ solo la unidad del segundo pedido
+
+Folder C3 Revisi├│n duplicada
+Sub-folder C3.1 Repetir la revisi├│n
+
+  POST http://localhost:18080/api/v1/pedidos/7/revisiones [409 Conflict, 300 B, 12 ms]
+  Pass  responde 409
+  Pass  informa que ya fue revisado
+
+Folder C5 Filtros y resumen
+Sub-folder C5.1 Listado REVISADO
+
+  GET http://localhost:18080/api/v1/reportes/revisiones?estado=REVISADO [200 OK, 864 B, 16 ms]
+  Pass  responde 200
+  Pass  solo trae revisados
+  Pass  el pedido aparece una vez con su primera observaci├│n
+
+Sub-folder C5.2 Listado PENDIENTE
+
+  GET http://localhost:18080/api/v1/reportes/revisiones?estado=PENDIENTE [200 OK, 719 B, 16 ms]
+  Pass  responde 200
+  Pass  solo trae pendientes
+  Pass  incluye el segundo pedido y excluye el revisado
+
+Sub-folder C5.3 Listado sin filtro
+
+  GET http://localhost:18080/api/v1/reportes/revisiones [200 OK, 1.39 KB, 19 ms]
+  Pass  responde 200
+  Pass  es la suma de ambos filtros
+
+Sub-folder C5.4 Resumen
+
+  GET http://localhost:18080/api/v1/reportes/estadisticas/revisiones [200 OK, 240 B, 18 ms]
+  Pass  responde 200
+  Pass  los totales coinciden con los listados
+  Pass  hay al menos un revisado y un pendiente
+  Pass  el porcentaje corresponde a los totales
+
+Folder C7 Infraestructura
+Sub-folder C7.1 Registro en Eureka
+
+  GET http://localhost:8761/eureka/apps [200 OK, 930 B, 13 ms]
+  Pass  responde 200
+  Pass  API-GATEWAY est├í UP
+  Pass  PEDIDOS-SERVICE est├í UP
+  Pass  PEDIDOS-REPORTES-SERVICE est├í UP
+
+Sub-folder C7.2 Health de discovery-server
+
+  GET http://localhost:8761/actuator/health [200 OK, 241 B, 6 ms]
+  Pass  responde 200
+  Pass  estado UP
+
+Sub-folder C7.3 Health de api-gateway
+
+  GET http://localhost:18080/actuator/health [200 OK, 241 B, 7 ms]
+  Pass  responde 200
+  Pass  estado UP
+
+Sub-folder C7.4 Health de pedidos-service
+
+  GET http://localhost:8085/actuator/health [200 OK, 241 B, 10 ms]
+  Pass  responde 200
+  Pass  estado UP
+
+Sub-folder C7.5 Health de pedidos-reportes-service
+
+  GET http://localhost:8083/pedidos-reportes-service/actuator/health [200 OK, 241 B, 11 ms]
+  Pass  responde 200
+  Pass  estado UP
+
+Sub-folder C7.6 La reserva no est├í publicada
+
+  POST http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/reservas [404 Not Found, 306 B, 9 ms]
+  Pass  responde 404
+
+Sub-folder C7.7 El listado interno no est├í publicado
+
+  GET http://localhost:18080/api/v1/pedidos/revisiones [404 Not Found, 280 B, 8 ms]
+  Pass  responde 404
+
+Sub-folder C7.8 Ruta previa de Reportes
+
+  GET http://localhost:18080/api/v1/reportes/7 [200 OK, 339 B, 10 ms]
+  Pass  responde 200
+  Pass  mismo ID
+
+---------------------------------------------------------------------
+|                         |           executed |             failed |
+--------------------------+--------------------+---------------------
+|              iterations |                  1 |                  0 |
+--------------------------+--------------------+---------------------
+|                requests |                 24 |                  0 |
+--------------------------+--------------------+---------------------
+|            test-scripts |                 24 |                  0 |
+--------------------------+--------------------+---------------------
+|      prerequest-scripts |                  0 |                  0 |
+--------------------------+--------------------+---------------------
+|              assertions |                 51 |                  0 |
+---------------------------------------------------------------------
+| total run duration: 2.4 s                                         |
+---------------------------------------------------------------------
+| total data received: 6 KB (approx)                                |
+---------------------------------------------------------------------
+| average response time: 17 ms [min: 6 ms, max: 63 ms, s.d.: 12 ms] |
+---------------------------------------------------------------------
