@@ -163,7 +163,8 @@ function Get-RevisionMySql($Id) {
 
 # Entra a MySQL con el usuario de Reportes e intenta leer las dos tablas.
 function Get-AccesoReportes {
-  $orden = 'for t in pedido pedido_revision; do MYSQL_PWD=$REPORTES_DB_PASSWORD mysql -uspedidos_reportes -h127.0.0.1 -N -B pedidosdb -e "SELECT COUNT(*) FROM $t" 2>&1; done'
+  # El # final absorbe el salto de línea de Windows que agrega PowerShell.
+  $orden = 'for t in pedido pedido_revision; do MYSQL_PWD=$REPORTES_DB_PASSWORD mysql -uspedidos_reportes -h127.0.0.1 -N -B pedidosdb -e "SELECT COUNT(*) FROM $t" 2>&1; done #'
   $r = @($orden | docker compose -f "$Raiz\docker-compose.yml" exec -T mysql bash)
   return "pedido: $(if ($r[0] -match '^\d+$') { 'sí' } else { $r[0] }), pedido_revision: $(if ($r[1] -match 'ERROR 1142') { 'denegado' } else { $r[1] })"
 }
