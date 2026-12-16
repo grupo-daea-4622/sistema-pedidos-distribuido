@@ -249,6 +249,14 @@ powershell -ExecutionPolicy Bypass -File scripts\qa.ps1 -Fase 5
 
 Comprueba respuestas HTTP, pantallas, datos en MySQL y SQL Server, Eureka y fallos controlados. Detiene y vuelve a iniciar `pedidos-service` durante la ejecución. Necesita los contenedores y al menos 15 unidades de TEC-001; ejecute antes `reiniciar-datos.ps1`.
 
+### Fallos de MySQL
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demostrar-fallos.ps1
+```
+
+Muestra los datos antes y después de dos fallos provocados: el INSERT de la revisión, que revierte todo, y el INSERT del pedido, que deja el stock descontado. Necesita los contenedores.
+
 ## Evidencias
 
 | Carpeta | Contenido |
