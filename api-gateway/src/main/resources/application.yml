@@ -7,8 +7,8 @@ spring:
     web-application-type: servlet
   http:
     clients:
-      connect-timeout: 2s
-      read-timeout: 5s
+      connect-timeout: ${GATEWAY_CONNECT_TIMEOUT:1s}
+      read-timeout: ${GATEWAY_READ_TIMEOUT:5s}
   cloud:
     gateway:
       server:
@@ -19,6 +19,12 @@ spring:
               predicates:
                 - Path=/api/v1/pedidos
                 - Method=GET,POST
+            # Revision de un pedido. El listado GET /api/v1/pedidos/revisiones es interno y no se publica.
+            - id: pedidos-revision
+              uri: lb://pedidos-service
+              predicates:
+                - Path=/api/v1/pedidos/{id}/revisiones
+                - Method=POST
             - id: reportes
               uri: lb://pedidos-reportes-service
               predicates:
