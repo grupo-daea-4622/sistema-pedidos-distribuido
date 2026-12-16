@@ -1,4 +1,4 @@
-Fallos controlados. 2026-12-16 11:00:28. Commit 122e084.
+Fallos controlados. 2026-12-16 11:21:57. Commit a19437c.
 
 1. Falla el INSERT en pedido_revision después del UPDATE de pedido #3
    Antes:     revisado=0, filas en pedido_revision=0

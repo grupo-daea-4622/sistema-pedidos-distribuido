@@ -7,49 +7,49 @@ EI 4622 Supervisión de pedidos
 Folder C1 Registro integrado
 Sub-folder C1.1 Catálogo público
 
-  GET http://localhost:18080/api/v1/inventario/productos [200 OK, 417 B, 57 ms]
+  GET http://localhost:18080/api/v1/inventario/productos [200 OK, 417 B, 42 ms]
   Pass  responde 200
   Pass  el producto de prueba tiene precio y stock para 3 unidades
 
 Sub-folder C1.2 Stock antes
 
-  GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock [200 OK, 220 B, 45 ms]
+  GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock [200 OK, 220 B, 14 ms]
   Pass  responde 200
 
 Sub-folder C1.3 Registrar pedido
 
-  POST http://localhost:18080/api/v1/pedidos [201 Created, 345 B, 37 ms]
+  POST http://localhost:18080/api/v1/pedidos [201 Created, 345 B, 126 ms]
   Pass  responde 201
   Pass  devuelve un ID y el producto pedido
   Pass  total = precio del catálogo x cantidad
 
 Sub-folder C1.4 Stock después
 
-  GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock [200 OK, 220 B, 15 ms]
+  GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock [200 OK, 220 B, 28 ms]
   Pass  responde 200
   Pass  baja exactamente 2 unidades
 
 Sub-folder C1.5 Registrar pedido que quedará pendiente
 
-  POST http://localhost:18080/api/v1/pedidos [201 Created, 345 B, 42 ms]
+  POST http://localhost:18080/api/v1/pedidos [201 Created, 345 B, 136 ms]
   Pass  responde 201
 
 Folder C4 Solicitudes inválidas
 Sub-folder C4.1 Observación vacía
 
-  POST http://localhost:18080/api/v1/pedidos/1/revisiones [400 Bad Request, 273 B, 11 ms]
+  POST http://localhost:18080/api/v1/pedidos/1/revisiones [400 Bad Request, 273 B, 26 ms]
   Pass  responde 400
   Pass  explica el error sin detalles técnicos
 
 Sub-folder C4.2 El pedido sigue pendiente
 
-  GET http://localhost:18080/api/v1/reportes/revisiones?estado=PENDIENTE [200 OK, 448 B, 30 ms]
+  GET http://localhost:18080/api/v1/reportes/revisiones?estado=PENDIENTE [200 OK, 448 B, 23 ms]
   Pass  responde 200
   Pass  no hubo cambios parciales
 
 Sub-folder C4.3 ID inexistente
 
-  POST http://localhost:18080/api/v1/pedidos/99999999/revisiones [404 Not Found, 310 B, 29 ms]
+  POST http://localhost:18080/api/v1/pedidos/99999999/revisiones [404 Not Found, 310 B, 16 ms]
   Pass  responde 404
   Pass  nombra el ID buscado
 
@@ -62,47 +62,47 @@ Sub-folder C4.4 Estado inválido
 Folder C2 Revisión válida
 Sub-folder C2.1 Revisar pedido
 
-  POST http://localhost:18080/api/v1/pedidos/1/revisiones [201 Created, 258 B, 19 ms]
+  POST http://localhost:18080/api/v1/pedidos/1/revisiones [201 Created, 262 B, 29 ms]
   Pass  responde 201
   Pass  cumple el contrato
 
 Sub-folder C2.2 Revisar no cambia el stock
 
-  GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock [200 OK, 220 B, 13 ms]
+  GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock [200 OK, 220 B, 12 ms]
   Pass  responde 200
   Pass  descontó solo la unidad del segundo pedido
 
 Folder C3 Revisión duplicada
 Sub-folder C3.1 Repetir la revisión
 
-  POST http://localhost:18080/api/v1/pedidos/1/revisiones [409 Conflict, 300 B, 22 ms]
+  POST http://localhost:18080/api/v1/pedidos/1/revisiones [409 Conflict, 300 B, 16 ms]
   Pass  responde 409
   Pass  informa que ya fue revisado
 
 Folder C5 Filtros y resumen
 Sub-folder C5.1 Listado REVISADO
 
-  GET http://localhost:18080/api/v1/reportes/revisiones?estado=REVISADO [200 OK, 329 B, 27 ms]
+  GET http://localhost:18080/api/v1/reportes/revisiones?estado=REVISADO [200 OK, 332 B, 29 ms]
   Pass  responde 200
   Pass  solo trae revisados
   Pass  el pedido aparece una vez con su primera observación
 
 Sub-folder C5.2 Listado PENDIENTE
 
-  GET http://localhost:18080/api/v1/reportes/revisiones?estado=PENDIENTE [200 OK, 303 B, 26 ms]
+  GET http://localhost:18080/api/v1/reportes/revisiones?estado=PENDIENTE [200 OK, 303 B, 27 ms]
   Pass  responde 200
   Pass  solo trae pendientes
   Pass  incluye el segundo pedido y excluye el revisado
 
 Sub-folder C5.3 Listado sin filtro
 
-  GET http://localhost:18080/api/v1/reportes/revisiones [200 OK, 474 B, 87 ms]
+  GET http://localhost:18080/api/v1/reportes/revisiones [200 OK, 477 B, 26 ms]
   Pass  responde 200
   Pass  es la suma de ambos filtros
 
 Sub-folder C5.4 Resumen
 
-  GET http://localhost:18080/api/v1/reportes/estadisticas/revisiones [200 OK, 240 B, 26 ms]
+  GET http://localhost:18080/api/v1/reportes/estadisticas/revisiones [200 OK, 240 B, 14 ms]
   Pass  responde 200
   Pass  los totales coinciden con los listados
   Pass  hay al menos un revisado y un pendiente
@@ -111,7 +111,7 @@ Sub-folder C5.4 Resumen
 Folder C7 Infraestructura
 Sub-folder C7.1 Registro en Eureka
 
-  GET http://localhost:8761/eureka/apps [200 OK, 937 B, 11 ms]
+  GET http://localhost:8761/eureka/apps [200 OK, 938 B, 4 ms]
   Pass  responde 200
   Pass  API-GATEWAY está UP
   Pass  PEDIDOS-SERVICE está UP
@@ -119,7 +119,7 @@ Sub-folder C7.1 Registro en Eureka
 
 Sub-folder C7.2 Health de discovery-server
 
-  GET http://localhost:8761/actuator/health [200 OK, 241 B, 5 ms]
+  GET http://localhost:8761/actuator/health [200 OK, 241 B, 6 ms]
   Pass  responde 200
   Pass  estado UP
 
@@ -137,18 +137,18 @@ Sub-folder C7.4 Health de pedidos-service
 
 Sub-folder C7.5 Health de pedidos-reportes-service
 
-  GET http://localhost:8083/pedidos-reportes-service/actuator/health [200 OK, 241 B, 8 ms]
+  GET http://localhost:8083/pedidos-reportes-service/actuator/health [200 OK, 241 B, 9 ms]
   Pass  responde 200
   Pass  estado UP
 
 Sub-folder C7.6 La reserva no está publicada
 
-  POST http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/reservas [404 Not Found, 306 B, 9 ms]
+  POST http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/reservas [404 Not Found, 306 B, 21 ms]
   Pass  responde 404
 
 Sub-folder C7.7 El listado interno no está publicado
 
-  GET http://localhost:18080/api/v1/pedidos/revisiones [404 Not Found, 280 B, 14 ms]
+  GET http://localhost:18080/api/v1/pedidos/revisiones [404 Not Found, 280 B, 7 ms]
   Pass  responde 404
 
 Sub-folder C7.8 Ruta previa de Reportes
@@ -157,22 +157,22 @@ Sub-folder C7.8 Ruta previa de Reportes
   Pass  responde 200
   Pass  mismo ID
 
----------------------------------------------------------------------
-|                         |           executed |             failed |
---------------------------+--------------------+---------------------
-|              iterations |                  1 |                  0 |
---------------------------+--------------------+---------------------
-|                requests |                 24 |                  0 |
---------------------------+--------------------+---------------------
-|            test-scripts |                 24 |                  0 |
---------------------------+--------------------+---------------------
-|      prerequest-scripts |                  0 |                  0 |
---------------------------+--------------------+---------------------
-|              assertions |                 51 |                  0 |
----------------------------------------------------------------------
-| total run duration: 2.6 s                                         |
----------------------------------------------------------------------
-| total data received: 3.74 KB (approx)                             |
----------------------------------------------------------------------
-| average response time: 24 ms [min: 5 ms, max: 87 ms, s.d.: 18 ms] |
----------------------------------------------------------------------
+----------------------------------------------------------------------
+|                         |            executed |             failed |
+--------------------------+---------------------+---------------------
+|              iterations |                   1 |                  0 |
+--------------------------+---------------------+---------------------
+|                requests |                  24 |                  0 |
+--------------------------+---------------------+---------------------
+|            test-scripts |                  24 |                  0 |
+--------------------------+---------------------+---------------------
+|      prerequest-scripts |                   0 |                  0 |
+--------------------------+---------------------+---------------------
+|              assertions |                  51 |                  0 |
+----------------------------------------------------------------------
+| total run duration: 2.6 s                                          |
+----------------------------------------------------------------------
+| total data received: 3.75 KB (approx)                              |
+----------------------------------------------------------------------
+| average response time: 27 ms [min: 4 ms, max: 136 ms, s.d.: 32 ms] |
+----------------------------------------------------------------------

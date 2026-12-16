@@ -166,7 +166,7 @@ Respuesta 201:
   "precioUnitario": 120.00,
   "cantidad": 2,
   "total": 240.00,
-  "fecha": "2026-12-16T11:00:36.434516"
+  "fecha": "2026-12-16T11:22:03.4121384"
 }
 ```
 
@@ -179,7 +179,7 @@ Revisar el pedido, `POST /api/v1/pedidos/1/revisiones`:
 Respuesta 201:
 
 ```json
-{ "pedidoId": 1, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-16T11:00:37.33596" }
+{ "pedidoId": 1, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-16T11:22:03.526477" }
 ```
 
 Repetir la revisión, respuesta 409:
@@ -204,7 +204,7 @@ Listado filtrado, `GET /api/v1/reportes/revisiones?estado=REVISADO`:
     "total": 240.00,
     "revisado": true,
     "observacion": "Conforme",
-    "fechaRevision": "2026-12-16T11:00:37.33596"
+    "fechaRevision": "2026-12-16T11:22:03.526477"
   }
 ]
 ```
@@ -261,7 +261,7 @@ Muestra los datos antes y después de dos fallos provocados: el INSERT de la rev
 
 | Carpeta | Contenido |
 |---|---|
-| `evidencias/fase-5` | Capturas de C1 a C7 y datos de ambas bases |
+| `evidencias/fase-5` | Capturas de C1 a C7, solicitudes y respuestas HTTP, fallos provocados y datos de ambas bases |
 | `evidencias/postman` | Resultado del Runner en HTML, texto y JUnit |
 | `evidencias/qa` | `mvn test` y comprobaciones de punta a punta por fase |
 | `evidencias/fase-0` | El sistema base antes de los cambios |

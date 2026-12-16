@@ -1,4 +1,4 @@
-QA acumulado hasta la fase 5. 2026-12-16 10:59:26. Commit 40a2762.
+QA acumulado hasta la fase 5. 2026-12-16 11:20:44. Commit a19437c.
 Resultado  Caso                 Comprobacion                                        Esperado                                             Observado                                          
 PASS       Ejecución            discovery-server                                    código actual                                        código actual
 PASS       Ejecución            api-gateway                                         código actual                                        código actual
@@ -42,7 +42,7 @@ PASS       F1 Validación        observación de 251 caracteres                 
 PASS       F1 Validación        sin cambios parciales en MySQL                      0|0|-                                                0|0|-
 PASS       F1 Revisión          POST revisión válida                                201|3|True|Conforme, revisión válida                 201|3|True|Conforme, revisión válida
 PASS       F1 Revisión          bandera y fila única en MySQL                       1|1                                                  1|1
-PASS       F1 Revisión          fechaRevision igual a la guardada                   2026-12-16T10:58:38                                  2026-12-16T10:58:38
+PASS       F1 Revisión          fechaRevision igual a la guardada                   2026-12-16T11:19:56                                  2026-12-16T11:19:56
 PASS       F1 Duplicada         segunda revisión                                    409                                                  409
 PASS       F1 Duplicada         observación y filas sin cambios                     Conforme|1                                           Conforme|1
 PASS       F1 Validación        ID inexistente                                      404                                                  404

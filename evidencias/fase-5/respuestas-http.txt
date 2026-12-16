@@ -1,0 +1,79 @@
+Solicitudes y respuestas por el Gateway, sin editar. 2026-12-16 11:22:03.
+
+C1. Stock antes
+GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock
+200 application/json
+{"codigo":"TEC-001","disponible":true,"productoId":3,"stock":30}
+
+C1. Registrar pedido
+POST http://localhost:18080/api/v1/pedidos
+{"cliente":"Ana Torres","productoCodigo":"TEC-001","cantidad":2}
+201 application/json
+{"id":1,"cliente":"Ana Torres","productoCodigo":"TEC-001","productoNombre":"Teclado","precioUnitario":120.00,"cantidad":2,"total":240.00,"fecha":"2026-12-16T11:22:03.4121384"}
+
+C1. Stock después
+GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock
+200 application/json
+{"codigo":"TEC-001","disponible":true,"productoId":3,"stock":28}
+
+C1. Registrar pedido
+POST http://localhost:18080/api/v1/pedidos
+{"cliente":"Luis Rojas","productoCodigo":"LAP-001","cantidad":1}
+201 application/json
+{"id":2,"cliente":"Luis Rojas","productoCodigo":"LAP-001","productoNombre":"Laptop","precioUnitario":2500.00,"cantidad":1,"total":2500.00,"fecha":"2026-12-16T11:22:03.4569289"}
+
+C1. Registrar pedido
+POST http://localhost:18080/api/v1/pedidos
+{"cliente":"Rosa Quispe","productoCodigo":"MON-001","cantidad":1}
+201 application/json
+{"id":3,"cliente":"Rosa Quispe","productoCodigo":"MON-001","productoNombre":"Monitor","precioUnitario":850.00,"cantidad":1,"total":850.00,"fecha":"2026-12-16T11:22:03.4867725"}
+
+C4. Observación vacía
+POST http://localhost:18080/api/v1/pedidos/1/revisiones
+{"observacion":" "}
+400 application/problem+json
+{"detail":"La observación es obligatoria.","instance":"/api/v1/pedidos/1/revisiones","status":400,"title":"Bad Request"}
+
+C4. ID inexistente
+POST http://localhost:18080/api/v1/pedidos/99999999/revisiones
+{"observacion":"Conforme"}
+404 application/problem+json
+{"detail":"No existe el pedido con ID 99999999.","instance":"/api/v1/pedidos/99999999/revisiones","status":404,"title":"Not Found"}
+
+C4. Estado inválido
+GET http://localhost:18080/api/v1/reportes/revisiones?estado=ANULADO
+400 application/problem+json
+{"detail":"El estado debe ser PENDIENTE o REVISADO.","instance":"/pedidos-reportes-service/api/v1/pedidos/revisiones","status":400,"title":"Bad Request"}
+
+C2. Revisión válida
+POST http://localhost:18080/api/v1/pedidos/1/revisiones
+{"observacion":"Conforme"}
+201 application/json
+{"pedidoId":1,"revisado":true,"observacion":"Conforme","fechaRevision":"2026-12-16T11:22:03.526477"}
+
+C3. La misma solicitud por segunda vez
+POST http://localhost:18080/api/v1/pedidos/1/revisiones
+{"observacion":"Conforme"}
+409 application/problem+json
+{"detail":"El pedido con ID 1 ya fue revisado.","instance":"/api/v1/pedidos/1/revisiones","status":409,"title":"Conflict"}
+
+C5. Listado REVISADO
+GET http://localhost:18080/api/v1/reportes/revisiones?estado=REVISADO
+200 application/json
+[{"pedidoId":1,"cliente":"Ana Torres","productoCodigo":"TEC-001","total":240.00,"revisado":true,"observacion":"Conforme","fechaRevision":"2026-12-16T11:22:03.526477"}]
+
+C5. Listado PENDIENTE
+GET http://localhost:18080/api/v1/reportes/revisiones?estado=PENDIENTE
+200 application/json
+[{"pedidoId":3,"cliente":"Rosa Quispe","productoCodigo":"MON-001","total":850.00,"revisado":false,"observacion":null,"fechaRevision":null},{"pedidoId":2,"cliente":"Luis Rojas","productoCodigo":"LAP-001","total":2500.00,"revisado":false,"observacion":null,"fechaRevision":null}]
+
+C5. Resumen
+GET http://localhost:18080/api/v1/reportes/estadisticas/revisiones
+200 application/json
+{"totalPedidos":3,"totalRevisados":1,"totalPendientes":2,"porcentajeRevisado":33.33}
+
+C7. La reserva no está publicada
+POST http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/reservas
+{"cantidad":1}
+404 application/json
+{"timestamp":"2026-12-16T16:22:03.582Z","status":404,"error":"Not Found","path":"/api/v1/inventario/productos/codigo/TEC-001/reservas"}
