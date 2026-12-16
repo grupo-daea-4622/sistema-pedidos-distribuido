@@ -34,3 +34,28 @@ function Get-EstadoHttp([string]$Url) {
     return 0
   }
 }
+
+# Cada proyecto iniciado deja en .run su número de proceso y su hora de inicio. Windows
+# reutiliza los números, así que solo cuenta como propio si también coincide la hora.
+function Get-ArchivoProceso([string]$Nombre) { Join-Path $Raiz ".run\$Nombre.pid" }
+
+function Save-ProcesoProyecto([string]$Nombre, $Proceso) {
+  Set-Content (Get-ArchivoProceso $Nombre) "$($Proceso.Id) $($Proceso.StartTime.Ticks)"
+}
+
+function Get-ProcesoProyecto([string]$Nombre) {
+  $archivo = Get-ArchivoProceso $Nombre
+  if (-not (Test-Path $archivo)) { return $null }
+  $id, $inicio = (Get-Content $archivo) -split ' '
+  $proceso = Get-Process -Id $id -ErrorAction SilentlyContinue
+  if ($proceso -and "$($proceso.StartTime.Ticks)" -eq $inicio) { return $proceso }
+  return $null
+}
+
+# Devuelve $true si el proyecto estaba en ejecución y se detuvo.
+function Stop-Proyecto([string]$Nombre) {
+  $proceso = Get-ProcesoProyecto $Nombre
+  if ($proceso) { taskkill.exe /PID $proceso.Id /T /F | Out-Null }
+  Remove-Item (Get-ArchivoProceso $Nombre) -ErrorAction SilentlyContinue
+  return [bool]$proceso
+}

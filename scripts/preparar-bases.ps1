@@ -5,7 +5,7 @@ Import-Entorno
 Push-Location $Raiz
 try {
   docker compose up -d --wait
-  if ($LASTEXITCODE) { throw 'Docker no pudo iniciar las bases de datos.' }
+  if ($LASTEXITCODE) { throw 'Docker no pudo iniciar las bases de datos. Si ya existían con otras claves, copie el .env anterior o borre los datos de prueba con: docker compose down -v' }
 
   foreach ($script in Get-ChildItem 'database\mysql' -Filter '0?_*.sql' | Sort-Object Name) {
     Write-Host "MySQL: $($script.Name)"

@@ -29,7 +29,9 @@ function Invoke-Http($Metodo, $Url, $Json, $Formulario, $Cliente = $Api) {
     foreach ($k in $Formulario.Keys) { $pares[$k] = [string]$Formulario[$k] }
     $solicitud.Content = New-Object Net.Http.FormUrlEncodedContent $pares
   }
-  $respuesta = $Cliente.SendAsync($solicitud).GetAwaiter().GetResult()
+  # Un servicio caído cuenta como estado 0, para que la comprobación salga FAIL y el QA siga.
+  try { $respuesta = $Cliente.SendAsync($solicitud).GetAwaiter().GetResult() }
+  catch { return @{ Estado = 0; Texto = $_.Exception.Message; Json = $null; Destino = '' } }
   $texto = $respuesta.Content.ReadAsStringAsync().GetAwaiter().GetResult()
   $objeto = $null
   if ("$($respuesta.Content.Headers.ContentType)" -match 'json') { $objeto = $texto | ConvertFrom-Json }
@@ -61,7 +63,8 @@ function Get-StockSqlServer($Codigo) {
 }
 
 function Test-Igual($Caso, $Comprobacion, $Esperado, $Observado) {
-  $ok = "$Esperado" -ceq "$Observado"
+  # Un valor esperado vacío es un error de la propia comprobación: nunca aprueba.
+  $ok = "$Esperado" -ne '' -and "$Esperado" -ceq "$Observado"
   $Resultados.Add([pscustomobject]@{ Caso = $Caso; Comprobacion = $Comprobacion; Esperado = "$Esperado"; Observado = "$Observado"; Resultado = $(if ($ok) { 'PASS' } else { 'FAIL' }) })
 }
 
@@ -69,8 +72,20 @@ function New-Pedido($Cliente, $Codigo, $Cantidad) {
   Invoke-Http POST "$Gateway/api/v1/pedidos" (@{ cliente = $Cliente; productoCodigo = $Codigo; cantidad = $Cantidad } | ConvertTo-Json -Compress)
 }
 
+# Comprueba que cada proyecto en ejecución arrancó después del último cambio de su código.
+function Test-CodigoActual {
+  foreach ($nombre in 'discovery-server', 'api-gateway', 'inventario-service', 'pedidos-service', 'pedidos-reportes-service', 'pedidos-web-client') {
+    $proceso = Get-ProcesoProyecto $nombre
+    $cambio = Get-ChildItem "$Raiz\$nombre\src\main", "$Raiz\$nombre\pom.xml" -Recurse -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    $estado = if (-not $proceso) { 'no lo inició iniciar.ps1' } elseif ($cambio.LastWriteTime -gt $proceso.StartTime) { 'código antiguo' } else { 'código actual' }
+    Test-Igual 'Ejecución' $nombre 'código actual' $estado
+  }
+}
+
 # ---------- Fase 0: base S15 funcionando ----------
 function Test-Fase0 {
+  if ((Get-StockSqlServer 'TEC-001') -lt 3) { throw 'Stock insuficiente de TEC-001. Ejecute scripts\reiniciar-datos.ps1.' }
+
   $apps = (Invoke-Http GET 'http://localhost:8761/eureka/apps' -Cliente $ApiJson).Json.applications.application
   foreach ($nombre in 'API-GATEWAY', 'PEDIDOS-SERVICE', 'PEDIDOS-REPORTES-SERVICE') {
     $estados = @($apps | Where-Object name -eq $nombre | ForEach-Object { $_.instance } | ForEach-Object { $_.status })
@@ -95,7 +110,8 @@ function Test-Fase0 {
   $filasAntes = [int](Invoke-MySql 'SELECT COUNT(*) FROM pedido;')
   $r = New-Pedido 'QA María Núñez' 'TEC-001' 2
   Test-Igual 'F0 Registro' 'POST /api/v1/pedidos' 201 $r.Estado
-  Test-Igual 'F0 Registro' 'total = precio x cantidad' ($r.Json.precioUnitario * 2) $r.Json.total
+  if (-not $r.Json.id) { throw "No se registró el pedido de prueba: $($r.Texto)" }
+  Test-Igual 'F0 Registro' 'precio y total en la respuesta' '120.00|240.00' "$($r.Json.precioUnitario)|$($r.Json.total)"
   $fila = Invoke-MySql "SELECT CONCAT_WS('|', HEX(cliente), producto_codigo, cantidad, total) FROM pedido WHERE id = $($r.Json.id);"
   $nombreHex = -join ([Text.Encoding]::UTF8.GetBytes('QA María Núñez') | ForEach-Object { $_.ToString('X2') })
   Test-Igual 'F0 Registro' 'fila en MySQL con el mismo ID' "$nombreHex|TEC-001|2|240.00" $fila
@@ -108,13 +124,18 @@ function Test-Fase0 {
   Test-Igual 'F0 Rechazo' 'stock sin cambios' ($stockAntes - 2) (Get-StockSqlServer 'TEC-001')
 
   # Rutas que ya existían en S15.
-  Test-Igual 'F0 Rutas previas' 'GET /api/v1/pedidos' 200 (Invoke-Http GET "$Gateway/api/v1/pedidos").Estado
+  $id = $r.Json.id
+  $lista = Invoke-Http GET "$Gateway/api/v1/pedidos"
+  Test-Igual 'F0 Rutas previas' 'GET /api/v1/pedidos trae el nuevo' "200 $id" "$($lista.Estado) $(@($lista.Json | Where-Object id -eq $id).id)"
   Test-Igual 'F0 Rutas previas' 'GET /api/v1/reportes/{id}' "200 $($r.Json.id)" ("{0} {1}" -f ($x = Invoke-Http GET "$Gateway/api/v1/reportes/$($r.Json.id)").Estado, $x.Json.id)
   Test-Igual 'F0 Rutas previas' 'GET /api/v1/reportes/{id} inexistente' 404 (Invoke-Http GET "$Gateway/api/v1/reportes/99999999").Estado
-  Test-Igual 'F0 Rutas previas' 'GET /api/v1/reportes?cliente=' 200 (Invoke-Http GET "$Gateway/api/v1/reportes?cliente=QA").Estado
-  Test-Igual 'F0 Rutas previas' 'GET /api/v1/reportes/estadisticas/resumen' 200 (Invoke-Http GET "$Gateway/api/v1/reportes/estadisticas/resumen").Estado
-  Test-Igual 'F0 Rutas previas' 'GET /api/v1/reportes/estadisticas/productos' 200 (Invoke-Http GET "$Gateway/api/v1/reportes/estadisticas/productos").Estado
-  Test-Igual 'F0 Rutas previas' 'GET /api/v1/inventario/productos' 200 (Invoke-Http GET "$Gateway/api/v1/inventario/productos").Estado
+  $porCliente = Invoke-Http GET "$Gateway/api/v1/reportes?cliente=QA"
+  Test-Igual 'F0 Rutas previas' 'GET /api/v1/reportes?cliente= trae el nuevo' "200 $id" "$($porCliente.Estado) $(@($porCliente.Json | Where-Object id -eq $id).id)"
+  $resumen = Invoke-Http GET "$Gateway/api/v1/reportes/estadisticas/resumen"
+  Test-Igual 'F0 Rutas previas' 'resumen: pedidos e importe de MySQL' (Invoke-MySql "SELECT CONCAT_WS('|', COUNT(*), SUM(total)) FROM pedido;") "$($resumen.Json.totalPedidos)|$($resumen.Json.importeAcumulado)"
+  $productos = Invoke-Http GET "$Gateway/api/v1/reportes/estadisticas/productos"
+  Test-Igual 'F0 Rutas previas' 'productos: unidades de TEC-001 en MySQL' (Invoke-MySql "SELECT SUM(cantidad) FROM pedido WHERE producto_codigo = 'TEC-001';") "$(($productos.Json | Where-Object { $_.PSObject.Properties.Value -contains 'TEC-001' }).PSObject.Properties | Where-Object Name -match 'unidades' | ForEach-Object Value)"
+  Test-Igual 'F0 Rutas previas' 'catálogo público' 'LAP-001,MON-001,TEC-001' (@((Invoke-Http GET "$Gateway/api/v1/inventario/productos").Json.codigo | Sort-Object) -join ',')
 
   # Web: sesión, roles y CSRF heredados.
   Test-Igual 'F0 Web' 'GET /pedidos sin sesión redirige a login' 302 (Invoke-Http GET "$Web/pedidos").Estado
@@ -133,13 +154,17 @@ function Test-Fase0 {
 $ApiJson = New-Cliente
 $ApiJson.DefaultRequestHeaders.Add('Accept', 'application/json')
 
+if (-not (Get-Command "Test-Fase$Fase" -ErrorAction SilentlyContinue)) { throw "No hay comprobaciones para la fase $Fase." }
+
+# Si una fase se interrumpe, queda como FAIL y la evidencia se escribe igual.
+Test-CodigoActual
 for ($n = 0; $n -le $Fase; $n++) {
-  if (-not (Get-Command "Test-Fase$n" -ErrorAction SilentlyContinue)) { throw "No hay comprobaciones para la fase $n." }
-  & "Test-Fase$n"
+  try { & "Test-Fase$n" } catch { Test-Igual "F$n" 'la fase termina sin interrumpirse' 'sí' "no: $($_.Exception.Message)" }
 }
 
 $fallos = @($Resultados | Where-Object Resultado -eq 'FAIL').Count
-$salida = @("QA acumulado hasta la fase $Fase. $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'). Commit $(git -C $Raiz rev-parse --short HEAD).")
+$cambios = if (git -C $Raiz status --porcelain -- . ':!evidencias') { ' con cambios sin confirmar' }
+$salida = @("QA acumulado hasta la fase $Fase. $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'). Commit $(git -C $Raiz rev-parse --short HEAD)$cambios.")
 $salida += ($Resultados | Format-Table Caso, Comprobacion, Esperado, Observado, Resultado -AutoSize | Out-String -Width 220).TrimEnd()
 $salida += "", "Total: $($Resultados.Count). Aprobadas: $($Resultados.Count - $fallos). Fallidas: $fallos."
 $salida | ForEach-Object { Write-Output $_ }

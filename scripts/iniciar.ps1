@@ -1,14 +1,13 @@
-﻿# Arranca los seis proyectos en orden y espera a que cada uno responda.
-# Uso: powershell -ExecutionPolicy Bypass -File scripts\iniciar.ps1 [-Compilar]
+﻿# Compila y arranca los seis proyectos en orden, y espera a que cada uno responda.
+# Uso: powershell -ExecutionPolicy Bypass -File scripts\iniciar.ps1
 # Requisito: MySQL en 3306 y SQL Server en 1433 con los scripts ya ejecutados.
-param([switch]$Compilar)
+# Se puede repetir: lo que ya funciona no se reinicia.
 . "$PSScriptRoot\entorno.ps1"
 Import-Entorno
 Set-CarpetaSockets
 
 $logs = Join-Path $Raiz 'logs'
-$run = Join-Path $Raiz '.run'
-New-Item -ItemType Directory -Force $logs, $run | Out-Null
+New-Item -ItemType Directory -Force $logs, (Join-Path $Raiz '.run') | Out-Null
 
 foreach ($bd in @(@('MySQL', 3306), @('SQL Server', 1433))) {
   if (-not (Test-Puerto $bd[1])) { throw "$($bd[0]) no responde en el puerto $($bd[1])." }
@@ -24,9 +23,16 @@ $proyectos = @(
   @{ Nombre = 'pedidos-web-client';       Puerto = 8081;  Url = 'http://localhost:8081/sistema-pedidos/login' }
 )
 
-foreach ($p in $proyectos) {
-  if (Test-Puerto $p.Puerto) { Write-Host "$($p.Nombre) ya responde en $($p.Puerto)."; continue }
+function Start-Proyecto($p) {
   $carpeta = Join-Path $Raiz $p.Nombre
+
+  # Se compila siempre, para no arrancar un paquete antiguo. La primera vez Maven descarga
+  # dependencias y WildFly; ese tiempo queda fuera del límite de arranque.
+  Write-Host "Compilando $($p.Nombre)..."
+  Push-Location $carpeta
+  try { mvn.cmd -q -B -DskipTests package | Out-Host } finally { Pop-Location }
+  if ($LASTEXITCODE) { throw "No compiló $($p.Nombre)." }
+
   $opciones = @{
     WorkingDirectory       = $carpeta
     WindowStyle            = 'Hidden'
@@ -34,33 +40,40 @@ foreach ($p in $proyectos) {
     RedirectStandardOutput = Join-Path $logs "$($p.Nombre).log"
     RedirectStandardError  = Join-Path $logs "$($p.Nombre).error.log"
   }
-
+  $memoria = '-Xmx256m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1'
   if ($p.Nombre -eq 'inventario-service') {
     # WildFly se provisiona y arranca con el plugin del proyecto, como en clase.
-    $proceso = Start-Process 'mvn.cmd' -ArgumentList '-B', 'wildfly:run' @opciones
+    $proceso = Start-Process 'mvn.cmd' -ArgumentList '-B', '-DskipTests', 'wildfly:run' @opciones
   } elseif ($p.Nombre -eq 'pedidos-web-client') {
     # Las JSP no se leen desde un WAR empaquetado si la ruta tiene espacios.
     # spring-boot:run usa la carpeta del proyecto y funciona en cualquier ruta.
-    $proceso = Start-Process 'mvn.cmd' -ArgumentList '-B', 'spring-boot:run', '"-Dspring-boot.run.jvmArguments=-Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"' @opciones
+    $proceso = Start-Process 'mvn.cmd' -ArgumentList '-B', 'spring-boot:run', "`"-Dspring-boot.run.jvmArguments=$memoria`"" @opciones
   } else {
-    $buscar = { Get-ChildItem (Join-Path $carpeta 'target') -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.jar', '.war' } | Select-Object -First 1 }
-    $paquete = & $buscar
-    if ($Compilar -or -not $paquete) {
-      Write-Host "Compilando $($p.Nombre)..."
-      Push-Location $carpeta
-      try { mvn.cmd -q -B -DskipTests clean package } finally { Pop-Location }
-      if ($LASTEXITCODE) { throw "No compiló $($p.Nombre)." }
-      $paquete = & $buscar
-    }
-    $proceso = Start-Process 'java' -ArgumentList '-Xmx256m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1', '-Dfile.encoding=UTF-8', '-jar', "`"$($paquete.FullName)`"" @opciones
+    $jar = Get-ChildItem (Join-Path $carpeta 'target') -Filter '*.jar' | Select-Object -First 1
+    $proceso = Start-Process 'java' -ArgumentList ($memoria + '-jar', "`"$($jar.FullName)`"") @opciones
   }
-  Set-Content (Join-Path $run "$($p.Nombre).pid") $proceso.Id
+  Save-ProcesoProyecto $p.Nombre $proceso
+  return $proceso
+}
 
-  Write-Host "Iniciando $($p.Nombre) en $($p.Puerto)..."
+foreach ($p in $proyectos) {
+  $proceso = Get-ProcesoProyecto $p.Nombre
+  if (-not $proceso) {
+    if (Test-Puerto $p.Puerto) {
+      if ((Get-EstadoHttp $p.Url) -eq 200) { Write-Host "$($p.Nombre) ya responde en $($p.Puerto)."; continue }
+      throw "El puerto $($p.Puerto) está ocupado y no responde como $($p.Nombre). Cierre el programa que lo usa y repita."
+    }
+    $proceso = Start-Proyecto $p
+  }
+
+  Write-Host "Esperando a $($p.Nombre) en $($p.Puerto)..."
   $limite = (Get-Date).AddMinutes(4)
   while ((Get-EstadoHttp $p.Url) -ne 200) {
-    if ($proceso.HasExited) { throw "$($p.Nombre) se detuvo. Revise logs\$($p.Nombre).log." }
-    if ((Get-Date) -gt $limite) { throw "$($p.Nombre) no respondió a tiempo. Revise logs\$($p.Nombre).log." }
+    $motivo = if ($proceso.HasExited) { 'se detuvo' } elseif ((Get-Date) -gt $limite) { 'no respondió a tiempo' }
+    if ($motivo) {
+      Stop-Proyecto $p.Nombre | Out-Null
+      throw "$($p.Nombre) $motivo. Revise logs\$($p.Nombre).log."
+    }
     Start-Sleep -Seconds 2
   }
 }
@@ -69,8 +82,9 @@ foreach ($p in $proyectos) {
 # encontrar a los demás servicios o informar DOWN, así que se espera hasta que todo responda.
 Write-Host 'Esperando a que Eureka y el Gateway se estabilicen...'
 $limite = (Get-Date).AddMinutes(4)
-$urls = 'http://localhost:18080/actuator/health', 'http://localhost:18080/api/v1/pedidos',
-  'http://localhost:18080/api/v1/reportes/estadisticas/resumen'
+$urls = 'http://localhost:18080/actuator/health', 'http://localhost:18080/api/v1/inventario/productos',
+  'http://localhost:18080/api/v1/pedidos', 'http://localhost:18080/api/v1/reportes/estadisticas/resumen',
+  'http://localhost:8081/sistema-pedidos/login'
 foreach ($url in $urls) {
   while ((Get-EstadoHttp $url) -ne 200) {
     if ((Get-Date) -gt $limite) { throw "No responde $url." }

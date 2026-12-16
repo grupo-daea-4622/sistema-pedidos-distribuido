@@ -19,3 +19,10 @@ $lineas = foreach ($linea in Get-Content (Join-Path $Raiz '.env.example') -Encod
 }
 [IO.File]::WriteAllLines($destino, [string[]]$lineas, (New-Object Text.UTF8Encoding $false))
 Write-Host 'Se creó .env con claves aleatorias.'
+
+# Los datos de Docker sobreviven al borrar la carpeta del proyecto y conservan sus claves.
+if (Get-Command docker -ErrorAction SilentlyContinue) {
+  if (cmd /c 'docker volume ls -q --filter name=ei4622_ 2>nul') {
+    Write-Warning 'Ya existen datos de ei4622 en Docker, creados con otras claves. Copie aquí el .env anterior, o borre esos datos de prueba con: docker compose down -v'
+  }
+}
