@@ -20,5 +20,10 @@ try {
 # El resumen conserva solicitudes y aserciones; se quitan las rutas del equipo y los avisos del CLI.
 $texto = @($salida | Where-Object { $_ -notmatch 'Report created|run report|Postman cloud|postman login|new version|To update|postman update|^Refer|postman-login' }) -join "`n"
 [IO.File]::WriteAllText((Join-Path $destino 'runner.txt'), $texto.TrimEnd() + "`n", (New-Object Text.UTF8Encoding $false))
+# La respuesta de Eureka incluye el nombre y la IP del equipo: no se guardan en la evidencia.
+$html = Join-Path $destino 'runner.html'
+$contenido = [IO.File]::ReadAllText($html)
+$contenido = $contenido -replace "$([regex]::Escape($env:COMPUTERNAME))(\.[\w-]+)*", 'equipo-local' -replace '(ipAddr\\*":\\*")[\d.]+', '${1}127.0.0.1'
+[IO.File]::WriteAllText($html, $contenido, (New-Object Text.UTF8Encoding $false))
 $salida | Where-Object { $_ -match 'requests|assertions|Fail' } | ForEach-Object { Write-Host $_ }
 exit $codigo
