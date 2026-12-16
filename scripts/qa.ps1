@@ -84,12 +84,12 @@ function Test-CodigoActual {
 
 # ---------- Fase 0: base S15 funcionando ----------
 function Test-Fase0 {
-  if ((Get-StockSqlServer 'TEC-001') -lt 8) { throw 'Stock insuficiente de TEC-001. Ejecute scripts\reiniciar-datos.ps1.' }
+  if ((Get-StockSqlServer 'TEC-001') -lt 15) { throw 'Stock insuficiente de TEC-001. Ejecute scripts\reiniciar-datos.ps1.' }
 
   $apps = (Invoke-Http GET 'http://localhost:8761/eureka/apps' -Cliente $ApiJson).Json.applications.application
   foreach ($nombre in 'API-GATEWAY', 'PEDIDOS-SERVICE', 'PEDIDOS-REPORTES-SERVICE') {
     $estados = @($apps | Where-Object name -eq $nombre | ForEach-Object { $_.instance } | ForEach-Object { $_.status })
-    Test-Igual 'F0 Eureka' "$nombre, una instancia" 'UP' ($estados -join ',')
+    Test-Igual 'C7 Eureka' "$nombre, una instancia" 'UP' ($estados -join ',')
   }
 
   $operador = Open-SesionWeb 'operador' $env:PEDIDOS_OPERADOR_PASSWORD
@@ -102,7 +102,7 @@ function Test-Fase0 {
   }
   foreach ($nombre in $salud.Keys) {
     $r = Invoke-Http GET $salud[$nombre] -Cliente $operador
-    Test-Igual 'F0 Actuator' "health de $nombre" '200 UP' "$($r.Estado) $($r.Json.status)"
+    Test-Igual 'C7 Actuator' "health de $nombre" '200 UP' "$($r.Estado) $($r.Json.status)"
   }
 
   # Registro integrado: API, MySQL, Jakarta y SQL Server deben coincidir.
@@ -161,6 +161,21 @@ function Get-RevisionMySql($Id) {
   Invoke-MySql "SELECT CONCAT_WS('|', p.revisado, COUNT(r.id), COALESCE(MAX(r.observacion), '-')) FROM pedido p LEFT JOIN pedido_revision r ON r.pedido_id = p.id WHERE p.id = $Id GROUP BY p.id, p.revisado;"
 }
 
+# Entra a MySQL con el usuario de Reportes e intenta leer las dos tablas.
+function Get-AccesoReportes {
+  $orden = 'for t in pedido pedido_revision; do MYSQL_PWD=$REPORTES_DB_PASSWORD mysql -uspedidos_reportes -h127.0.0.1 -N -B pedidosdb -e "SELECT COUNT(*) FROM $t" 2>&1; done'
+  $r = @($orden | docker compose -f "$Raiz\docker-compose.yml" exec -T mysql bash)
+  return "pedido: $(if ($r[0] -match '^\d+$') { 'sí' } else { $r[0] }), pedido_revision: $(if ($r[1] -match 'ERROR 1142') { 'denegado' } else { $r[1] })"
+}
+
+# Estado del pedido en la JSP: la celda de su fila.
+function Get-EstadoJsp($Html, $Id) {
+  $fila = [regex]::Match($Html, '(?s)<tr[^>]*id="pedido-' + $Id + '".*?</tr>').Value
+  if (-not $fila) { return 'no aparece' }
+  if ($fila -match 'estado-revisado') { return 'Revisado' }
+  return 'Pendiente'
+}
+
 function Get-IdsMySql($Condicion) { Invoke-MySql "SELECT COALESCE(GROUP_CONCAT(id ORDER BY id DESC), 'ninguno') FROM pedido WHERE $Condicion;" }
 
 # ---------- Fase 1: revisión transaccional en pedidos-service ----------
@@ -191,7 +206,7 @@ function Test-Fase1 {
   Test-Igual 'F1 Listado' 'PENDIENTE coincide con MySQL' (Get-IdsMySql 'revisado = FALSE') (@((Invoke-Http GET "${lista}?estado=PENDIENTE").Json.pedidoId) -join ',')
   Test-Igual 'F1 Listado' 'sin filtro coincide con MySQL' (Get-IdsMySql 'TRUE') (@((Invoke-Http GET $lista).Json.pedidoId) -join ',')
   Test-Igual 'F1 Listado' 'estado desconocido' 400 (Invoke-Http GET "${lista}?estado=ANULADO").Estado
-  Test-Igual 'F1 Permisos' 'spedidos_reportes sin acceso a pedido_revision' 0 (Invoke-MySql "SELECT COUNT(*) FROM information_schema.table_privileges WHERE grantee LIKE '''spedidos_reportes''%' AND table_name = 'pedido_revision';")
+  Test-Igual 'F1 Permisos' 'spedidos_reportes lee pedido y no pedido_revision' 'pedido: sí, pedido_revision: denegado' (Get-AccesoReportes)
 }
 
 # ---------- Fase 2: consultas de revisiones en Reportes ----------
@@ -201,7 +216,9 @@ function Test-Fase2 {
     $r = Invoke-Http GET "${lista}?estado=$($caso[0])"
     Test-Igual 'F2 Listado' "$($caso[0]) coincide con MySQL" "200 $(Get-IdsMySql $caso[1])" "$($r.Estado) $(@($r.Json.pedidoId) -join ',')"
   }
-  Test-Igual 'F2 Listado' 'mismo JSON que pedidos-service' (Invoke-Http GET 'http://localhost:8085/api/v1/pedidos/revisiones').Texto (Invoke-Http GET $lista).Texto
+  $origen = Invoke-Http GET 'http://localhost:8085/api/v1/pedidos/revisiones'
+  $r = Invoke-Http GET $lista
+  Test-Igual 'F2 Listado' 'mismo JSON que pedidos-service' '200 200 igual' "$($origen.Estado) $($r.Estado) $(if ($origen.Texto -ceq $r.Texto) { 'igual' } else { 'distinto' })"
   Test-Igual 'F2 Listado' 'estado desconocido' 400 (Invoke-Http GET "${lista}?estado=ANULADO").Estado
   $r = Invoke-Http GET "$Gateway/api/v1/reportes/estadisticas/revisiones"
   $esperado = Invoke-MySql "SELECT CONCAT_WS('|', COUNT(*), SUM(revisado), SUM(NOT revisado), ROUND(100 * SUM(revisado) / COUNT(*), 2)) FROM pedido;"
@@ -216,11 +233,11 @@ function Test-Fase3 {
   Test-Igual 'F3 Ruta pública' 'POST revisión repetida' 409 (Send-Revision $Gateway $id 'Otra').Estado
   Test-Igual 'F3 Ruta pública' 'POST revisión vacía' 400 (Send-Revision $Gateway $id '').Estado
   Test-Igual 'F3 Ruta pública' 'POST revisión de ID inexistente' 404 (Send-Revision $Gateway 99999999 'Conforme').Estado
-  Test-Igual 'F3 No publicada' 'GET /api/v1/pedidos/revisiones' 404 (Invoke-Http GET "$Gateway/api/v1/pedidos/revisiones").Estado
+  Test-Igual 'C7 No publicada' 'GET /api/v1/pedidos/revisiones' 404 (Invoke-Http GET "$Gateway/api/v1/pedidos/revisiones").Estado
   $stock = Get-StockSqlServer 'TEC-001'
-  Test-Igual 'F3 No publicada' 'POST de reserva' 404 (Invoke-Http POST "$Gateway/api/v1/inventario/productos/codigo/TEC-001/reservas" '{"cantidad":1}').Estado
-  Test-Igual 'F3 No publicada' 'POST de reserva con la ruta interna' 404 (Invoke-Http POST "$Gateway/inventario-service/api/inventario/productos/codigo/TEC-001/reservas" '{"cantidad":1}').Estado
-  Test-Igual 'F3 No publicada' 'stock sin cambios' $stock (Get-StockSqlServer 'TEC-001')
+  Test-Igual 'C7 No publicada' 'POST de reserva' 404 (Invoke-Http POST "$Gateway/api/v1/inventario/productos/codigo/TEC-001/reservas" '{"cantidad":1}').Estado
+  Test-Igual 'C7 No publicada' 'POST de reserva con la ruta interna' 404 (Invoke-Http POST "$Gateway/inventario-service/api/inventario/productos/codigo/TEC-001/reservas" '{"cantidad":1}').Estado
+  Test-Igual 'C7 No publicada' 'stock sin cambios' $stock (Get-StockSqlServer 'TEC-001')
 }
 
 # ---------- Fase 4: pantalla de supervisión ----------
@@ -244,7 +261,8 @@ function Test-Fase4 {
   Test-Igual 'F4 PRG' 'revisión válida redirige' '302 True' "$($r.Estado) $($r.Destino -match '/supervision/pedidos$')"
   $pagina = Invoke-Http GET $vista -Cliente $operador
   Test-Igual 'F4 PRG' 'confirmación y observación escapada' 'True True' "$($pagina.Texto.Contains('Pedido #' + $id + ' revisado correctamente')) $($pagina.Texto.Contains('Visto &lt;b&gt;web&lt;/b&gt;'))"
-  Test-Igual 'F4 PRG' 'el aviso no se repite al recargar' False ((Invoke-Http GET $vista -Cliente $operador).Texto -match 'revisado correctamente')
+  $r = Invoke-Http GET $vista -Cliente $operador
+  Test-Igual 'F4 PRG' 'el aviso no se repite al recargar' '200 False' "$($r.Estado) $($r.Texto -match 'revisado correctamente')"
   $r = Invoke-Http POST "$vista/$id/revisar" -Formulario @{ observacion = 'Otra'; _csrf = $token } -Cliente $operador
   Test-Igual 'F4 Errores' 'revisión repetida' '409 True' "$($r.Estado) $($r.Texto.Contains('El pedido con ID ' + $id + ' ya fue revisado'))"
 
@@ -252,7 +270,11 @@ function Test-Fase4 {
   foreach ($campo in 'totalPedidos', 'totalRevisados', 'totalPendientes') {
     Test-Igual 'F4 Resumen' "$campo igual a Reportes" $resumen.$campo ([regex]::Match($pagina.Texto, 'id="' + $campo + '">(\d+)<').Groups[1].Value)
   }
-  Test-Igual 'F4 Filtro' 'PENDIENTE no muestra revisados' '200 False' ("{0} {1}" -f ($r = Invoke-Http GET "${vista}?estado=PENDIENTE" -Cliente $operador).Estado, ($r.Texto -match 'estado-revisado'))
+  $otro = Get-IdsMySql 'revisado = FALSE' | ForEach-Object { ($_ -split ',')[0] }
+  foreach ($caso in @(@('PENDIENTE', 'Pendiente', 'no aparece'), @('REVISADO', 'no aparece', 'Revisado'))) {
+    $r = Invoke-Http GET "${vista}?estado=$($caso[0])" -Cliente $operador
+    Test-Igual 'F4 Filtro' "$($caso[0]): pendiente #$otro y revisado #$id" "200 $($caso[1]), $($caso[2])" "$($r.Estado) $(Get-EstadoJsp $r.Texto $otro), $(Get-EstadoJsp $r.Texto $id)"
+  }
 }
 
 # ---------- Fase 5: Postman y fallos controlados ----------
@@ -265,7 +287,51 @@ function Invoke-Script($Nombre) {
   return $p.ExitCode
 }
 
+# Casos C1 a C5 del enunciado con un mismo pedido, siempre por el Gateway y la Web.
+function Test-Casos {
+  $reportes = "$Gateway/api/v1/reportes"
+  $operador = Open-SesionWeb 'operador' $env:PEDIDOS_OPERADOR_PASSWORD
+  function Get-Jsp($Id) { Get-EstadoJsp (Invoke-Http GET "$Web/supervision/pedidos" -Cliente $operador).Texto $Id }
+  function Get-Reporte($Id) {
+    $p = (Invoke-Http GET "$reportes/revisiones").Json | Where-Object pedidoId -eq $Id
+    return "$($p.pedidoId)|$($p.revisado)|$(if ($p.observacion) { $p.observacion } else { '-' })"
+  }
+  function Get-Resumen { $s = (Invoke-Http GET "$reportes/estadisticas/revisiones").Json; return "$($s.totalPedidos)|$($s.totalRevisados)|$($s.totalPendientes)" }
+
+  $stock = Get-StockSqlServer 'TEC-001'
+  $r = New-Pedido 'QA Casos' 'TEC-001' 2
+  $id = $r.Json.id
+  Test-Igual 'C1 Registro' "pedido #$id en MySQL: cliente, cantidad y total" "QA Casos|2|$([decimal]$r.Json.precioUnitario * 2)" (Invoke-MySql "SELECT CONCAT_WS('|', cliente, cantidad, total) FROM pedido WHERE id = $id;")
+  Test-Igual 'C1 Registro' 'stock en SQL Server antes y después' "$stock, $($stock - 2)" "$stock, $(Get-StockSqlServer 'TEC-001')"
+
+  foreach ($caso in @(@('observación vacía', $id, '  ', 400), @('ID inexistente', 99999999, 'Conforme', 404))) {
+    Test-Igual 'C4 Validaciones' $caso[0] $caso[3] (Send-Revision $Gateway $caso[1] $caso[2]).Estado
+  }
+  Test-Igual 'C4 Validaciones' 'estado inválido' 400 (Invoke-Http GET "$reportes/revisiones?estado=ANULADO").Estado
+  Test-Igual 'C4 Validaciones' "pedido #$id sin cambios: bandera, filas, observación" '0|0|-' (Get-RevisionMySql $id)
+
+  $total, $revisados, $pendientes = (Get-Resumen) -split '\|' | ForEach-Object { [int]$_ }
+  Test-Igual 'C2 Revisión válida' 'POST por Gateway' 201 (Send-Revision $Gateway $id 'Conforme').Estado
+  Test-Igual 'C2 Revisión válida' "MySQL #${id}: bandera, filas, observación" '1|1|Conforme' (Get-RevisionMySql $id)
+  Test-Igual 'C2 Revisión válida' "JSP #$id" 'Revisado' (Get-Jsp $id)
+  Test-Igual 'C2 Revisión válida' "listado de Reportes #$id" "$id|True|Conforme" (Get-Reporte $id)
+  $despues = "$total|$($revisados + 1)|$($pendientes - 1)"
+  Test-Igual 'C2 Revisión válida' 'resumen: total, revisados, pendientes' $despues (Get-Resumen)
+
+  Test-Igual 'C3 Duplicada' 'segundo POST por Gateway' 409 (Send-Revision $Gateway $id 'Otra observación').Estado
+  Test-Igual 'C3 Duplicada' "MySQL #${id}: bandera, filas, observación" '1|1|Conforme' (Get-RevisionMySql $id)
+  Test-Igual 'C3 Duplicada' 'resumen sin cambios' $despues (Get-Resumen)
+
+  $pendiente = (New-Pedido 'QA Casos pendiente' 'TEC-001' 1).Json.id
+  foreach ($caso in @(@('PENDIENTE', $false, $true), @('REVISADO', $true, $false))) {
+    $ids = @((Invoke-Http GET "$reportes/revisiones?estado=$($caso[0])").Json.pedidoId)
+    Test-Igual 'C5 Consultas' "$($caso[0]) contiene #$id, #$pendiente" "$($caso[1]), $($caso[2])" "$($id -in $ids), $($pendiente -in $ids)"
+  }
+  Test-Igual 'C5 Consultas' 'resumen igual a MySQL' (Invoke-MySql "SELECT CONCAT_WS('|', COUNT(*), SUM(revisado), SUM(NOT revisado)) FROM pedido;") (Get-Resumen)
+}
+
 function Test-Fase5 {
+  Test-Casos
   Test-Igual 'F5 Postman' 'colección completa sin fallos' 0 (Invoke-Script 'ejecutar-postman.ps1')
   $runner = [xml](Get-Content "$Raiz\evidencias\postman\runner.xml" -Raw -Encoding UTF8)
   Test-Igual 'F5 Postman' 'al menos 8 solicitudes con aserciones' $true (@($runner.SelectNodes('//testsuite[testcase]')).Count -ge 8)
@@ -275,9 +341,9 @@ function Test-Fase5 {
   Invoke-MySql "REVOKE INSERT ON pedidosdb.pedido_revision FROM 'spedidos_app'@'%';" | Out-Null
   try { $r = Send-Revision $Gateway $id 'No debe guardarse' }
   finally { Invoke-MySql "GRANT SELECT, INSERT ON pedidosdb.pedido_revision TO 'spedidos_app'@'%';" | Out-Null }
-  Test-Igual 'F5 Rollback' 'falla el INSERT después del UPDATE' '500 sin trazas' "$($r.Estado) $(if ($r.Texto -match 'SQL|Exception') { 'con trazas' } else { 'sin trazas' })"
-  Test-Igual 'F5 Rollback' 'la bandera se revirtió y no hay revisión' '0|0|-' (Get-RevisionMySql $id)
-  Test-Igual 'F5 Rollback' 'el pedido se puede revisar después' 201 (Send-Revision $Gateway $id 'Conforme').Estado
+  Test-Igual 'C6 Rollback' 'falla el INSERT después del UPDATE' '500 sin trazas' "$($r.Estado) $(if ($r.Texto -match 'SQL|Exception') { 'con trazas' } else { 'sin trazas' })"
+  Test-Igual 'C6 Rollback' 'la bandera se revirtió y no hay revisión' '0|0|-' (Get-RevisionMySql $id)
+  Test-Igual 'C6 Rollback' 'el pedido se puede revisar después' 201 (Send-Revision $Gateway $id 'Conforme').Estado
 
   $stock = Get-StockSqlServer 'TEC-001'
   $filas = [int](Invoke-MySql 'SELECT COUNT(*) FROM pedido;')
@@ -317,7 +383,11 @@ for ($n = 0; $n -le $Fase; $n++) {
 $fallos = @($Resultados | Where-Object Resultado -eq 'FAIL').Count
 $cambios = if (git -C $Raiz status --porcelain -- . ':!evidencias') { ' con cambios sin confirmar' }
 $salida = @("QA acumulado hasta la fase $Fase. $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'). Commit $(git -C $Raiz rev-parse --short HEAD)$cambios.")
-$salida += ($Resultados | Format-Table Resultado, Caso, Comprobacion, Esperado, Observado -AutoSize | Out-String -Width 400).TrimEnd()
+$columnas = 'Resultado', 'Caso', 'Comprobacion', 'Esperado', 'Observado'
+$anchos = @{}
+foreach ($c in $columnas) { $anchos[$c] = ($Resultados | ForEach-Object { $_.$c.Length } | Measure-Object -Maximum).Maximum, $c.Length | Measure-Object -Maximum | ForEach-Object Maximum }
+$salida += ($columnas | ForEach-Object { $_.PadRight($anchos[$_]) }) -join '  '
+$salida += $Resultados | ForEach-Object { $fila = $_; (($columnas | ForEach-Object { $fila.$_.PadRight($anchos[$_]) }) -join '  ').TrimEnd() }
 $salida += "", "Total: $($Resultados.Count). Aprobadas: $($Resultados.Count - $fallos). Fallidas: $fallos."
 $salida | ForEach-Object { Write-Output $_ }
 $destino = Join-Path $Raiz "evidencias\qa\fase-$Fase.txt"

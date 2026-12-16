@@ -79,9 +79,9 @@ foreach ($p in $proyectos) {
 }
 
 # Un servicio recién iniciado figura DOWN en Eureka hasta su siguiente aviso, y los demás
-# renuevan su copia del registro cada 30 segundos. Mientras tanto el Gateway puede fallar,
+# renuevan su copia del registro cada pocos segundos. Mientras tanto el Gateway puede fallar,
 # así que el sistema está listo solo cuando todo responde bien en una misma vuelta.
-Write-Host 'Esperando a que Eureka y el Gateway se estabilicen (hasta dos minutos)...'
+Write-Host 'Esperando a que Eureka y el Gateway se estabilicen...'
 $limite = (Get-Date).AddMinutes(4)
 $urls = @($proyectos | ForEach-Object { $_.Url }) + 'http://localhost:18080/api/v1/inventario/productos',
   'http://localhost:18080/api/v1/pedidos', 'http://localhost:18080/api/v1/reportes/estadisticas/resumen'
