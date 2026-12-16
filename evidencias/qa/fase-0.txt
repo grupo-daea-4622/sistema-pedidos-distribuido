@@ -1,36 +1,42 @@
-QA acumulado hasta la fase 0. 2026-12-16 09:50:44. Commit a6d6bdf.
+QA acumulado hasta la fase 0. 2026-12-16 10:27:17. Commit 6753714.
 
-Caso             Comprobacion                                Esperado                                            Observado                                           Resultado
-----             ------------                                --------                                            ---------                                           ---------
-F0 Eureka        API-GATEWAY, una instancia                  UP                                                  UP                                                  PASS     
-F0 Eureka        PEDIDOS-SERVICE, una instancia              UP                                                  UP                                                  PASS     
-F0 Eureka        PEDIDOS-REPORTES-SERVICE, una instancia     UP                                                  UP                                                  PASS     
-F0 Actuator      health de discovery-server                  200 UP                                              200 UP                                              PASS     
-F0 Actuator      health de api-gateway                       200 UP                                              200 UP                                              PASS     
-F0 Actuator      health de pedidos-service                   200 UP                                              200 UP                                              PASS     
-F0 Actuator      health de pedidos-reportes-service          200 UP                                              200 UP                                              PASS     
-F0 Actuator      health de pedidos-web-client                200 UP                                              200 UP                                              PASS     
-F0 Registro      POST /api/v1/pedidos                        201                                                 201                                                 PASS     
-F0 Registro      total = precio x cantidad                   240.00                                              240.00                                              PASS     
-F0 Registro      fila en MySQL con el mismo ID               5141204D6172C3AD61204EC3BAC3B1657A|TEC-001|2|240.00 5141204D6172C3AD61204EC3BAC3B1657A|TEC-001|2|240.00 PASS     
-F0 Registro      stock en SQL Server                         28                                                  28                                                  PASS     
-F0 Registro      stock público por Gateway                   28                                                  28                                                  PASS     
-F0 Rechazo       pedido con stock insuficiente               400                                                 400                                                 PASS     
-F0 Rechazo       filas en MySQL                              1                                                   1                                                   PASS     
-F0 Rechazo       stock sin cambios                           28                                                  28                                                  PASS     
-F0 Rutas previas GET /api/v1/pedidos                         200                                                 200                                                 PASS     
-F0 Rutas previas GET /api/v1/reportes/{id}                   200 1                                               200 1                                               PASS     
-F0 Rutas previas GET /api/v1/reportes/{id} inexistente       404                                                 404                                                 PASS     
-F0 Rutas previas GET /api/v1/reportes?cliente=               200                                                 200                                                 PASS     
-F0 Rutas previas GET /api/v1/reportes/estadisticas/resumen   200                                                 200                                                 PASS     
-F0 Rutas previas GET /api/v1/reportes/estadisticas/productos 200                                                 200                                                 PASS     
-F0 Rutas previas GET /api/v1/inventario/productos            200                                                 200                                                 PASS     
-F0 Web           GET /pedidos sin sesión redirige a login    302                                                 302                                                 PASS     
-F0 Web           GET /pedidos como operador                  200                                                 200                                                 PASS     
-F0 Web           POST /pedidos redirige tras registrar       True                                                True                                                PASS     
-F0 Web           POST /pedidos sin token CSRF                403                                                 403                                                 PASS     
-F0 Web           GET /pedidos como consulta                  200                                                 200                                                 PASS     
-F0 Web           POST /pedidos como consulta                 403                                                 403                                                 PASS     
-F0 Web           GET /reportes/pedidos como operador         200                                                 200                                                 PASS
+Resultado Caso             Comprobacion                                Esperado                                            Observado                                          
+--------- ----             ------------                                --------                                            ---------                                          
+PASS      Ejecución        discovery-server                            código actual                                       código actual                                      
+PASS      Ejecución        api-gateway                                 código actual                                       código actual                                      
+PASS      Ejecución        inventario-service                          código actual                                       código actual                                      
+PASS      Ejecución        pedidos-service                             código actual                                       código actual                                      
+PASS      Ejecución        pedidos-reportes-service                    código actual                                       código actual                                      
+PASS      Ejecución        pedidos-web-client                          código actual                                       código actual                                      
+PASS      F0 Eureka        API-GATEWAY, una instancia                  UP                                                  UP                                                 
+PASS      F0 Eureka        PEDIDOS-SERVICE, una instancia              UP                                                  UP                                                 
+PASS      F0 Eureka        PEDIDOS-REPORTES-SERVICE, una instancia     UP                                                  UP                                                 
+PASS      F0 Actuator      health de discovery-server                  200 UP                                              200 UP                                             
+PASS      F0 Actuator      health de api-gateway                       200 UP                                              200 UP                                             
+PASS      F0 Actuator      health de pedidos-service                   200 UP                                              200 UP                                             
+PASS      F0 Actuator      health de pedidos-reportes-service          200 UP                                              200 UP                                             
+PASS      F0 Actuator      health de pedidos-web-client                200 UP                                              200 UP                                             
+PASS      F0 Registro      POST /api/v1/pedidos                        201                                                 201                                                
+PASS      F0 Registro      precio y total en la respuesta              120.00|240.00                                       120.00|240.00                                      
+PASS      F0 Registro      fila en MySQL con el mismo ID               5141204D6172C3AD61204EC3BAC3B1657A|TEC-001|2|240.00 5141204D6172C3AD61204EC3BAC3B1657A|TEC-001|2|240.00
+PASS      F0 Registro      stock en SQL Server                         28                                                  28                                                 
+PASS      F0 Registro      stock público por Gateway                   28                                                  28                                                 
+PASS      F0 Rechazo       pedido con stock insuficiente               400                                                 400                                                
+PASS      F0 Rechazo       filas en MySQL                              1                                                   1                                                  
+PASS      F0 Rechazo       stock sin cambios                           28                                                  28                                                 
+PASS      F0 Rutas previas GET /api/v1/pedidos trae el nuevo           200 1                                               200 1                                              
+PASS      F0 Rutas previas GET /api/v1/reportes/{id}                   200 1                                               200 1                                              
+PASS      F0 Rutas previas GET /api/v1/reportes/{id} inexistente       404                                                 404                                                
+PASS      F0 Rutas previas GET /api/v1/reportes?cliente= trae el nuevo 200 1                                               200 1                                              
+PASS      F0 Rutas previas resumen: pedidos e importe de MySQL         1|240.00                                            1|240.00                                           
+PASS      F0 Rutas previas productos: unidades de TEC-001 en MySQL     2                                                   2                                                  
+PASS      F0 Rutas previas catálogo público                            LAP-001,MON-001,TEC-001                             LAP-001,MON-001,TEC-001                            
+PASS      F0 Web           GET /pedidos sin sesión redirige a login    302                                                 302                                                
+PASS      F0 Web           GET /pedidos como operador                  200                                                 200                                                
+PASS      F0 Web           POST /pedidos redirige tras registrar       True                                                True                                               
+PASS      F0 Web           POST /pedidos sin token CSRF                403                                                 403                                                
+PASS      F0 Web           GET /pedidos como consulta                  200                                                 200                                                
+PASS      F0 Web           POST /pedidos como consulta                 403                                                 403                                                
+PASS      F0 Web           GET /reportes/pedidos como operador         200                                                 200
 
-Total: 30. Aprobadas: 30. Fallidas: 0.
+Total: 36. Aprobadas: 36. Fallidas: 0.

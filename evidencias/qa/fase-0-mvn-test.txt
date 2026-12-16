@@ -1,17 +1,17 @@
-mvn test, fase 0. Commit a6d6bdf. Sin variables de entorno ni .env.
+mvn test, fase 0. Commit 2b86df2. Sin variables de entorno ni .env, con el sistema en ejecución.
 
 discovery-server
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.320 s -- in com.isil.pe.DiscoveryServerApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.184 s -- in com.isil.pe.DiscoveryServerApplicationTests
 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 
 api-gateway
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.154 s -- in com.isil.pe.ApiGatewayApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.594 s -- in com.isil.pe.ApiGatewayApplicationTests
 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 
 inventario-service
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in pe.edu.isil.inventario.domain.ProductoInventarioTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.033 s -- in pe.edu.isil.inventario.domain.ProductoInventarioTest
 [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 
@@ -20,12 +20,12 @@ pedidos-service
 [INFO] BUILD SUCCESS
 
 pedidos-reportes-service
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.342 s -- in com.isil.edu.pe.pedidos.reportes.PedidosReportesServiceApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.595 s -- in com.isil.edu.pe.pedidos.reportes.PedidosReportesServiceApplicationTests
 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 
 pedidos-web-client
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.512 s -- in com.isil.edu.pe.spedidos.controller.PedidoSecurityIntegrationTest
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.027 s -- in com.isil.edu.pe.spedidos.SistemaPedidosSpringbootApplicationTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.217 s -- in com.isil.edu.pe.spedidos.controller.PedidoSecurityIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.isil.edu.pe.spedidos.SistemaPedidosSpringbootApplicationTests
 [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
