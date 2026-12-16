@@ -7,7 +7,7 @@ El sistema registra pedidos, reserva stock en un servicio Jakarta EE y permite q
 | Dato | Valor |
 |---|---|
 | Repositorio | https://github.com/grupo-daea-4622/sistema-pedidos-distribuido |
-| Rama evaluada | `feature/ei-grupo-XX` |
+| Rama evaluada | `feature/ei-grupo-07` |
 | Commit inicial (código del docente sin cambios) | `61bb2d6`, etiqueta `base-docente` |
 | Commit final | el último de la rama; figura completo en el informe |
 
@@ -47,7 +47,7 @@ Los puertos 3306, 1433, 8761, 18080, 8081, 8082, 8083 y 8085 deben estar libres.
 ## Puesta en marcha
 
 ```powershell
-git clone --branch feature/ei-grupo-XX https://github.com/grupo-daea-4622/sistema-pedidos-distribuido.git
+git clone --branch feature/ei-grupo-07 https://github.com/grupo-daea-4622/sistema-pedidos-distribuido.git
 cd sistema-pedidos-distribuido
 ```
 
