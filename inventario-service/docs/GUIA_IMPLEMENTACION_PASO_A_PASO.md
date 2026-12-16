@@ -78,11 +78,13 @@ Para esta práctica se usa un login SQL (`inventario_app`). La instancia debe ac
 
 ## 4. Crear base de datos, login, tabla y datos
 
-Abrir SQL Server Management Studio y ejecutar:
+Abrir en SQL Server Management Studio:
 
 ```text
 database/01_crear_inventario.sql
 ```
+
+Activar **Consulta > Modo SQLCMD**, agregar al inicio `:setvar INVENTARIO_DB_PASSWORD "su-clave"` y ejecutar.
 
 Se crea:
 
@@ -236,9 +238,10 @@ java -version
 mvn -version
 ```
 
-Desde la raíz:
+Desde la raíz, en PowerShell, con la misma clave del script SQL:
 
-```bash
+```powershell
+$env:INVENTARIO_DB_PASSWORD = "su-clave"
 mvn clean test
 mvn clean wildfly:run
 ```

@@ -81,7 +81,10 @@ El `wildfly-maven-plugin` provisiona el add-on oficial `mssqlserver` y carga el 
 
 ## 5. Ejecutar
 
-```bash
+`database.properties` toma la contraseña de la variable de entorno `INVENTARIO_DB_PASSWORD`:
+
+```powershell
+$env:INVENTARIO_DB_PASSWORD = "su-clave"
 mvn clean test
 mvn wildfly:run
 ```

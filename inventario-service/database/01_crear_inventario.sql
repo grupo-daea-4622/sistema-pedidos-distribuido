@@ -6,6 +6,15 @@
   antes de la primera línea  :setvar INVENTARIO_DB_PASSWORD "su-clave"
 */
 
+-- Sin el modo SQLCMD la variable no se reemplaza: se detiene antes de crear el usuario
+-- con una clave equivocada.
+IF N'$(INVENTARIO_DB_PASSWORD)' = N'$' + N'(INVENTARIO_DB_PASSWORD)'
+BEGIN
+    RAISERROR(N'Falta INVENTARIO_DB_PASSWORD. Active el modo SQLCMD y agregue :setvar al inicio.', 16, 1);
+    SET NOEXEC ON;
+END;
+GO
+
 IF DB_ID(N'InventarioDB') IS NULL
 BEGIN
     CREATE DATABASE InventarioDB;
@@ -21,6 +30,12 @@ BEGIN
     CREATE LOGIN inventario_app
         WITH PASSWORD = N'$(INVENTARIO_DB_PASSWORD)',
              CHECK_POLICY = ON;
+END;
+-- Si el usuario ya existía, por ejemplo de la base S15, recibe la clave actual.
+ELSE IF PWDCOMPARE(N'$(INVENTARIO_DB_PASSWORD)',
+                   CAST(LOGINPROPERTY(N'inventario_app', 'PasswordHash') AS VARBINARY(256))) = 0
+BEGIN
+    ALTER LOGIN inventario_app WITH PASSWORD = N'$(INVENTARIO_DB_PASSWORD)';
 END;
 GO
 
@@ -77,4 +92,7 @@ GO
 SELECT id, codigo, nombre, precio, stock, version
 FROM dbo.producto_inventario
 ORDER BY id;
+GO
+
+SET NOEXEC OFF;
 GO

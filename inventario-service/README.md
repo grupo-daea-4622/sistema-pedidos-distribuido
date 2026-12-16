@@ -42,14 +42,17 @@ SQL Server Express 2025
 
 1. Habilitar TCP/IP en SQL Server Express y configurar un puerto fijo (la guía usa 1433).
 2. Habilitar autenticación SQL Server/Mixed Mode para el usuario académico.
-3. Ejecutar `database/01_crear_inventario.sql` en SSMS.
+3. Abrir `database/01_crear_inventario.sql` en SSMS, activar **Consulta > Modo SQLCMD**, agregar al inicio `:setvar INVENTARIO_DB_PASSWORD "su-clave"` y ejecutar.
 4. Verificar JDK 21 y Maven.
-5. Ejecutar:
+5. Definir la misma clave y ejecutar en PowerShell:
 
-```bash
+```powershell
+$env:INVENTARIO_DB_PASSWORD = "su-clave"
 mvn clean test
 mvn clean wildfly:run
 ```
+
+Con los scripts de la raíz del repositorio (`scripts\preparar-bases.ps1` y `scripts\iniciar.ps1`) los pasos 3 y 5 no hacen falta: ambos leen la clave del archivo `.env`.
 
 El plugin usa `-Djboss.socket.binding.port-offset=2`, por lo que WildFly escucha en HTTP **8082** y Management **9992**. Esto permite ejecutar a la vez el `sistema-pedidos` existente (HTTP 8081, Management 9990).
 
@@ -87,4 +90,4 @@ También existen endpoints por `codigo` (`LAP-001`, `MON-001`, `TEC-001`) para m
 
 ## Nota académica de seguridad
 
-`@DataSourceDefinition` contiene usuario/contraseña para reducir pasos durante el laboratorio. En producción las credenciales no deben almacenarse en código; deben externalizarse en un DataSource administrado por WildFly, Credential Store o un mecanismo de secretos. `trustServerCertificate=true` también se usa solo para el laboratorio local.
+WildFly administra el DataSource con los datos de `config/database.properties`, que toma la contraseña de la variable de entorno `INVENTARIO_DB_PASSWORD`. En producción conviene usar Credential Store u otro mecanismo de secretos. `trustServerCertificate=true` también se usa solo para el laboratorio local.
