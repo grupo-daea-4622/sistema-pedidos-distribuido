@@ -84,7 +84,7 @@ Los usuarios de MySQL se crean con `@'%'`. Si ya existe una cuenta con el mismo 
 powershell -ExecutionPolicy Bypass -File scripts\iniciar.ps1
 ```
 
-El script compila y arranca en este orden: Inventario, Eureka, Pedidos, Reportes, Gateway y Web. Termina con `Sistema listo.` cuando los tres servicios figuran UP en Eureka y responden por el Gateway. Los registros quedan en `logs/`.
+El script compila y arranca en este orden: Inventario, Eureka, Pedidos, Reportes, Gateway y Web. Termina con `Sistema listo.` cuando los tres servicios figuran UP en Eureka y todo responde por el Gateway durante 18 segundos seguidos. Los servicios se registran en Eureka como `localhost`. Los registros quedan en `logs/`.
 
 Para arrancar a mano, cargue las variables de `.env` en cada terminal y ejecute `mvn clean wildfly:run` en `inventario-service` y `mvn spring-boot:run` en los otros cinco proyectos, en el mismo orden.
 
@@ -253,15 +253,20 @@ La colección registra sus propios pedidos, por lo que se puede repetir. Cada ej
 powershell -ExecutionPolicy Bypass -File scripts\qa.ps1 -Fase 5
 ```
 
-Comprueba respuestas HTTP, pantallas, datos en MySQL y SQL Server, Eureka y fallos controlados. Detiene y vuelve a iniciar `pedidos-service` durante la ejecución. Necesita los contenedores, Postman CLI y al menos 15 unidades de TEC-001; ejecute antes `reiniciar-datos.ps1`.
+Comprueba respuestas HTTP, pantallas, datos en MySQL y SQL Server, Eureka y fallos controlados. Durante la ejecución pausa un momento SQL Server, y detiene y vuelve a iniciar `inventario-service` y `pedidos-service`. Tarda unos 5 minutos. Necesita los contenedores, Postman CLI y al menos 15 unidades de TEC-001; ejecute antes `reiniciar-datos.ps1`.
 
-### Fallos de MySQL
+### Fallos provocados
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\demostrar-fallos.ps1
 ```
 
-Muestra los datos antes y después de dos fallos provocados: el INSERT de la revisión, que revierte todo, y el INSERT del pedido, que deja el stock descontado. Necesita los contenedores.
+Muestra los datos antes y después de cuatro fallos. Necesita los contenedores y el sistema iniciado con `iniciar.ps1`.
+
+1. Falla el INSERT de la revisión: la transacción revierte todo.
+2. Falla el INSERT del pedido: el stock queda descontado sin pedido.
+3. SQL Server no contesta y vence la espera de la reserva: no se guarda el pedido y el stock puede cambiar después.
+4. Inventario está detenido: no cambia nada.
 
 ## Evidencias
 
@@ -287,5 +292,5 @@ Muestra los datos antes y después de dos fallos provocados: el INSERT de la rev
 |---|---|
 | `Unable to establish loopback connection` o `No XNIO provider found` | Java no pudo crear un socket en la carpeta temporal. Los scripts ya lo corrigen. Si ejecuta Maven a mano, cree `C:\Users\Public\ei4622` y defina `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\Users\Public\ei4622` |
 | Las JSP no se encuentran al ejecutar el WAR con `java -jar` | Ocurre si la ruta del proyecto tiene espacios. Use `mvn spring-boot:run` |
-| El Gateway responde 503 al reiniciar un servicio | Espere a que figure UP en Eureka |
+| El Gateway responde 503 al reiniciar un servicio a mano | Espere unos 20 segundos. Eureka muestra el servicio UP antes de que el Gateway renueve su copia del registro |
 | `Docker no pudo iniciar las bases de datos` | Los volúmenes se crearon con otro `.env`. Recupere ese archivo o borre los datos de prueba con `docker compose down -v` |
