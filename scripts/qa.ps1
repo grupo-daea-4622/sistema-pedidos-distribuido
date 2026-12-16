@@ -255,6 +255,54 @@ function Test-Fase4 {
   Test-Igual 'F4 Filtro' 'PENDIENTE no muestra revisados' '200 False' ("{0} {1}" -f ($r = Invoke-Http GET "${vista}?estado=PENDIENTE" -Cliente $operador).Estado, ($r.Texto -match 'estado-revisado'))
 }
 
+# ---------- Fase 5: Postman y fallos controlados ----------
+function Invoke-Script($Nombre) {
+  # Proceso aparte con salida a archivo: los servicios iniciados no heredan la salida del QA.
+  $p = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSScriptRoot\$Nombre`"" `
+    -PassThru -WindowStyle Hidden -RedirectStandardOutput "$Raiz\logs\qa-$Nombre.txt"
+  $null = $p.Handle
+  $p.WaitForExit()
+  return $p.ExitCode
+}
+
+function Test-Fase5 {
+  Test-Igual 'F5 Postman' 'colección completa sin fallos' 0 (Invoke-Script 'ejecutar-postman.ps1')
+  $runner = [xml](Get-Content "$Raiz\evidencias\postman\runner.xml" -Raw -Encoding UTF8)
+  Test-Igual 'F5 Postman' 'al menos 8 solicitudes con aserciones' $true (@($runner.SelectNodes('//testsuite[testcase]')).Count -ge 8)
+
+  # El permiso de INSERT se retira un momento para que MySQL falle en el paso elegido.
+  $id = (New-Pedido 'QA Rollback' 'TEC-001' 1).Json.id
+  Invoke-MySql "REVOKE INSERT ON pedidosdb.pedido_revision FROM 'spedidos_app'@'%';" | Out-Null
+  try { $r = Send-Revision $Gateway $id 'No debe guardarse' }
+  finally { Invoke-MySql "GRANT SELECT, INSERT ON pedidosdb.pedido_revision TO 'spedidos_app'@'%';" | Out-Null }
+  Test-Igual 'F5 Rollback' 'falla el INSERT después del UPDATE' '500 sin trazas' "$($r.Estado) $(if ($r.Texto -match 'SQL|Exception') { 'con trazas' } else { 'sin trazas' })"
+  Test-Igual 'F5 Rollback' 'la bandera se revirtió y no hay revisión' '0|0|-' (Get-RevisionMySql $id)
+  Test-Igual 'F5 Rollback' 'el pedido se puede revisar después' 201 (Send-Revision $Gateway $id 'Conforme').Estado
+
+  $stock = Get-StockSqlServer 'TEC-001'
+  $filas = [int](Invoke-MySql 'SELECT COUNT(*) FROM pedido;')
+  Invoke-MySql "REVOKE INSERT ON pedidosdb.pedido FROM 'spedidos_app'@'%';" | Out-Null
+  try { $r = New-Pedido 'QA Sin MySQL' 'TEC-001' 1 }
+  finally { Invoke-MySql "GRANT INSERT ON pedidosdb.pedido TO 'spedidos_app'@'%';" | Out-Null }
+  Test-Igual 'F5 Consistencia' 'MySQL falla con la reserva confirmada' 500 $r.Estado
+  Test-Igual 'F5 Consistencia' 'no se guardó el pedido' $filas (Invoke-MySql 'SELECT COUNT(*) FROM pedido;')
+  Test-Igual 'F5 Consistencia' 'SQL Server conserva la reserva de 1 unidad' ($stock - 1) (Get-StockSqlServer 'TEC-001')
+
+  $operador = Open-SesionWeb 'operador' $env:PEDIDOS_OPERADOR_PASSWORD
+  Stop-Proyecto 'pedidos-service' | Out-Null
+  try {
+    Test-Igual 'F5 Caída de Pedidos' 'Gateway: GET /api/v1/pedidos' 503 (Invoke-Http GET "$Gateway/api/v1/pedidos").Estado
+    Test-Igual 'F5 Caída de Pedidos' 'Reportes: listado de revisiones' 503 (Invoke-Http GET "$Gateway/api/v1/reportes/revisiones").Estado
+    Test-Igual 'F5 Caída de Pedidos' 'Reportes: resumen de revisiones' 503 (Invoke-Http GET "$Gateway/api/v1/reportes/estadisticas/revisiones").Estado
+    Test-Igual 'F5 Caída de Pedidos' 'Reportes: consulta previa sigue disponible' 200 (Invoke-Http GET "$Gateway/api/v1/reportes/estadisticas/resumen").Estado
+    $r = Invoke-Http GET "$Web/supervision/pedidos" -Cliente $operador
+    Test-Igual 'F5 Caída de Pedidos' 'Web: mensaje comprensible y sin trazas' '503 True False' "$($r.Estado) $($r.Texto.Contains('No fue posible consultar las revisiones')) $($r.Texto -match 'Exception')"
+  } finally {
+    Test-Igual 'F5 Recuperación' 'iniciar.ps1 repone el servicio' 0 (Invoke-Script 'iniciar.ps1')
+  }
+  Test-Igual 'F5 Recuperación' 'listado de revisiones por Gateway' 200 (Invoke-Http GET "$Gateway/api/v1/reportes/revisiones").Estado
+}
+
 $ApiJson = New-Cliente
 $ApiJson.DefaultRequestHeaders.Add('Accept', 'application/json')
 
