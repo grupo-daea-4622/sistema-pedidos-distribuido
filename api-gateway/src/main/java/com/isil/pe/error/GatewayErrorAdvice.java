@@ -1,8 +1,12 @@
 package com.isil.pe.error;
 
+import java.net.ConnectException;
+import java.net.NoRouteToHostException;
 import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
+import org.apache.hc.client5.http.ConnectTimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
@@ -27,14 +31,17 @@ public class GatewayErrorAdvice {
   ProblemDetail sinRespuesta(ResourceAccessException e, ServletWebRequest solicitud) {
     log.warn("Sin respuesta para {} {}: {}", solicitud.getHttpMethod(),
         solicitud.getRequest().getRequestURI(), e.getMessage());
-    if (!venceLaLectura(e)) {
+    if (!seConecto(e)) {
       return noDisponible();
     }
-    return ProblemDetail.forStatusAndDetail(HttpStatus.GATEWAY_TIMEOUT,
+    boolean vencio = tieneCausa(e, SocketTimeoutException.class) || tieneCausa(e, HttpTimeoutException.class);
+    String motivo = vencio ? "El servicio tardó demasiado en responder" : "El servicio cortó la conexión sin responder";
+    return ProblemDetail.forStatusAndDetail(
+        vencio ? HttpStatus.GATEWAY_TIMEOUT : HttpStatus.SERVICE_UNAVAILABLE,
         HttpMethod.GET.equals(solicitud.getHttpMethod())
-            ? "El servicio tardó demasiado en responder."
-            : "El servicio tardó demasiado en responder y el resultado no está confirmado. "
-                + "Comprobar el pedido antes de repetir la operación.");
+            ? motivo + "."
+            : motivo + " y el resultado no está confirmado. "
+                + "Comprobar el pedido y el stock antes de repetir la operación.");
   }
 
   /** La lanza LoadBalancer cuando Eureka no tiene instancias UP. Los errores del servicio se reenvían sin cambios. */
@@ -48,14 +55,19 @@ public class GatewayErrorAdvice {
         "El servicio solicitado no está disponible.");
   }
 
-  /** Si vence la conexión, el servicio no recibió nada. Si vence la lectura, pudo haber procesado la solicitud. */
-  private static boolean venceLaLectura(Throwable e) {
+  /** Si no hubo conexión, el servicio no recibió nada. Si la hubo, pudo haber procesado la solicitud. */
+  private static boolean seConecto(Throwable e) {
+    return !(tieneCausa(e, ConnectException.class)
+        || tieneCausa(e, ConnectTimeoutException.class)
+        || tieneCausa(e, HttpConnectTimeoutException.class)
+        || tieneCausa(e, NoRouteToHostException.class)
+        || tieneCausa(e, UnknownHostException.class));
+  }
+
+  private static boolean tieneCausa(Throwable e, Class<? extends Throwable> tipo) {
     for (Throwable causa = e; causa != null; causa = causa.getCause()) {
-      if (causa instanceof HttpConnectTimeoutException) {
-        return false;
-      }
-      if (causa instanceof SocketTimeoutException || causa instanceof HttpTimeoutException) {
-        return !String.valueOf(causa.getMessage()).toLowerCase().contains("connect");
+      if (tipo.isInstance(causa)) {
+        return true;
       }
     }
     return false;

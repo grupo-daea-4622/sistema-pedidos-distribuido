@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -37,6 +38,7 @@ class RutasGatewayTest {
   private static final List<String> RECIBIDAS = new CopyOnWriteArrayList<>();
   private static volatile int estado;
   private static volatile long demora;
+  private static volatile boolean corta;
   private static final HttpServer SERVICIO = iniciarServicio();
 
   @LocalServerPort
@@ -55,6 +57,7 @@ class RutasGatewayTest {
     RECIBIDAS.clear();
     estado = 200;
     demora = 0;
+    corta = false;
   }
 
   @AfterAll
@@ -107,11 +110,24 @@ class RutasGatewayTest {
     assertThat(RECIBIDAS).containsExactly("POST /api/v1/pedidos/7/revisiones");
   }
 
-  @Test
-  void unPostQueRecibe503NoSeRepite() throws Exception {
+  /** Repetir un GET duplicaría la espera y la Web cortaría antes de recibir el error. */
+  @ParameterizedTest
+  @ValueSource(strings = {"GET", "POST"})
+  void unaSolicitudQueRecibe503NoSeRepite(String metodo) throws Exception {
     estado = 503;
 
-    assertThat(llamar("POST", "/api/v1/pedidos").statusCode()).isEqualTo(503);
+    assertThat(llamar(metodo, "/api/v1/pedidos").statusCode()).isEqualTo(503);
+    assertThat(RECIBIDAS).hasSize(1);
+  }
+
+  @Test
+  void siElServicioCortaUnPostAvisaQueElResultadoNoEstaConfirmado() throws Exception {
+    corta = true;
+
+    HttpResponse<String> respuesta = llamar("POST", "/api/v1/pedidos");
+
+    assertThat(respuesta.statusCode()).isEqualTo(503);
+    assertThat(respuesta.body()).contains("resultado no está confirmado").doesNotContain("Exception");
     assertThat(RECIBIDAS).hasSize(1);
   }
 
@@ -137,6 +153,10 @@ class RutasGatewayTest {
           Thread.sleep(demora);
         } catch (InterruptedException e) {
           Thread.currentThread().interrupt();
+        }
+        if (corta) {
+          intercambio.close();
+          return;
         }
         byte[] datos = "{}".getBytes(StandardCharsets.UTF_8);
         intercambio.getResponseHeaders().add("Content-Type", "application/json");
