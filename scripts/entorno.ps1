@@ -35,6 +35,13 @@ function Get-EstadoHttp([string]$Url) {
   }
 }
 
+# Servicios que figuran UP en Eureka, en orden alfabético.
+function Get-ServiciosUp {
+  try { $registro = Invoke-RestMethod -TimeoutSec 10 -Headers @{ Accept = 'application/json' } 'http://localhost:8761/eureka/apps' }
+  catch { return @() }
+  return @($registro.applications.application | Where-Object { $_.instance.status -contains 'UP' } | ForEach-Object { $_.name } | Sort-Object)
+}
+
 # Cada proyecto iniciado deja en .run su número de proceso y su hora de inicio. Windows
 # reutiliza los números, así que solo cuenta como propio si también coincide la hora.
 function Get-ArchivoProceso([string]$Nombre) { Join-Path $Raiz ".run\$Nombre.pid" }

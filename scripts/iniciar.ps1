@@ -78,18 +78,20 @@ foreach ($p in $proyectos) {
   }
 }
 
-# Eureka actualiza sus copias cada 30 segundos. Durante el primer minuto el Gateway puede no
-# encontrar a los demás servicios o informar DOWN, así que se espera hasta que todo responda.
-Write-Host 'Esperando a que Eureka y el Gateway se estabilicen...'
+# Un servicio recién iniciado figura DOWN en Eureka hasta su siguiente aviso, y los demás
+# renuevan su copia del registro cada 30 segundos. Mientras tanto el Gateway puede fallar,
+# así que el sistema está listo solo cuando todo responde bien en una misma vuelta.
+Write-Host 'Esperando a que Eureka y el Gateway se estabilicen (hasta dos minutos)...'
 $limite = (Get-Date).AddMinutes(4)
-$urls = 'http://localhost:18080/actuator/health', 'http://localhost:18080/api/v1/inventario/productos',
-  'http://localhost:18080/api/v1/pedidos', 'http://localhost:18080/api/v1/reportes/estadisticas/resumen',
-  'http://localhost:8081/sistema-pedidos/login'
-foreach ($url in $urls) {
-  while ((Get-EstadoHttp $url) -ne 200) {
-    if ((Get-Date) -gt $limite) { throw "No responde $url." }
-    Start-Sleep -Seconds 3
-  }
+$urls = @($proyectos | ForEach-Object { $_.Url }) + 'http://localhost:18080/api/v1/inventario/productos',
+  'http://localhost:18080/api/v1/pedidos', 'http://localhost:18080/api/v1/reportes/estadisticas/resumen'
+while ($true) {
+  # Primero Eureka: si ya publica UP, el Gateway no volverá a recibir un DOWN anterior.
+  $pendientes = @('API-GATEWAY', 'PEDIDOS-REPORTES-SERVICE', 'PEDIDOS-SERVICE' | Where-Object { $_ -notin (Get-ServiciosUp) })
+  $pendientes += @($urls | Where-Object { (Get-EstadoHttp $_) -ne 200 })
+  if (-not $pendientes) { break }
+  if ((Get-Date) -gt $limite) { throw "No responde: $($pendientes -join ', ')." }
+  Start-Sleep -Seconds 3
 }
 
 Write-Host 'Sistema listo.'

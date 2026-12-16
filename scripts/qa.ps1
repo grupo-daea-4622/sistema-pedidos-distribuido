@@ -165,7 +165,7 @@ for ($n = 0; $n -le $Fase; $n++) {
 $fallos = @($Resultados | Where-Object Resultado -eq 'FAIL').Count
 $cambios = if (git -C $Raiz status --porcelain -- . ':!evidencias') { ' con cambios sin confirmar' }
 $salida = @("QA acumulado hasta la fase $Fase. $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'). Commit $(git -C $Raiz rev-parse --short HEAD)$cambios.")
-$salida += ($Resultados | Format-Table Caso, Comprobacion, Esperado, Observado, Resultado -AutoSize | Out-String -Width 220).TrimEnd()
+$salida += ($Resultados | Format-Table Resultado, Caso, Comprobacion, Esperado, Observado -AutoSize | Out-String -Width 400).TrimEnd()
 $salida += "", "Total: $($Resultados.Count). Aprobadas: $($Resultados.Count - $fallos). Fallidas: $fallos."
 $salida | ForEach-Object { Write-Output $_ }
 $destino = Join-Path $Raiz "evidencias\qa\fase-$Fase.txt"
