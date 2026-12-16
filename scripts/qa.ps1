@@ -62,6 +62,13 @@ function Get-StockSqlServer($Codigo) {
   return [int](($r | Where-Object { $_ -match '^\d+$' }) | Select-Object -First 1)
 }
 
+# docker compose escribe el avance en la salida de error, que PowerShell trataría como fallo.
+function Invoke-Compose($Accion, $Servicio) {
+  $ErrorActionPreference = 'Continue'
+  docker compose -f "$Raiz\docker-compose.yml" $Accion $Servicio 2>&1 | Out-Null
+  if ($LASTEXITCODE) { throw "Falló docker compose $Accion $Servicio." }
+}
+
 function Test-Igual($Caso, $Comprobacion, $Esperado, $Observado) {
   # Un valor esperado vacío es un error de la propia comprobación: nunca aprueba.
   $ok = "$Esperado" -ne '' -and "$Esperado" -ceq "$Observado"
@@ -355,6 +362,26 @@ function Test-Fase5 {
   Test-Igual 'F5 Consistencia' 'no se guardó el pedido' $filas (Invoke-MySql 'SELECT COUNT(*) FROM pedido;')
   Test-Igual 'F5 Consistencia' 'SQL Server conserva la reserva de 1 unidad' ($stock - 1) (Get-StockSqlServer 'TEC-001')
 
+  # Con SQL Server en pausa, Inventario no contesta y vence la espera de Pedidos.
+  $filas = [int](Invoke-MySql 'SELECT COUNT(*) FROM pedido;')
+  Invoke-Compose 'pause' 'sqlserver'
+  try { $r = New-Pedido 'QA Espera' 'TEC-001' 1 } finally { Invoke-Compose 'unpause' 'sqlserver' }
+  Test-Igual 'F5 Espera vencida' 'Inventario no contesta a tiempo' 503 $r.Estado
+  Test-Igual 'F5 Espera vencida' 'no se guardó el pedido' $filas (Invoke-MySql 'SELECT COUNT(*) FROM pedido;')
+  Start-Sleep -Seconds 10
+
+  $stock = Get-StockSqlServer 'TEC-001'
+  Stop-Proyecto 'inventario-service' | Out-Null
+  try {
+    Test-Igual 'F5 Caída de Inventario' 'registrar un pedido' 503 (New-Pedido 'QA Sin Inventario' 'TEC-001' 1).Estado
+    Test-Igual 'F5 Caída de Inventario' 'Gateway: catálogo' 503 (Invoke-Http GET "$Gateway/api/v1/inventario/productos").Estado
+    Test-Igual 'F5 Caída de Inventario' 'no se guardó el pedido y el stock no cambió' "$filas, $stock" "$(Invoke-MySql 'SELECT COUNT(*) FROM pedido;'), $(Get-StockSqlServer 'TEC-001')"
+    Test-Igual 'F5 Caída de Inventario' 'las revisiones siguen disponibles' 200 (Invoke-Http GET "$Gateway/api/v1/reportes/revisiones").Estado
+  } finally {
+    Test-Igual 'F5 Recuperación' 'iniciar.ps1 repone Inventario' 0 (Invoke-Script 'iniciar.ps1')
+  }
+  Test-Igual 'F5 Recuperación' 'catálogo por Gateway' 200 (Invoke-Http GET "$Gateway/api/v1/inventario/productos").Estado
+
   $operador = Open-SesionWeb 'operador' $env:PEDIDOS_OPERADOR_PASSWORD
   Stop-Proyecto 'pedidos-service' | Out-Null
   try {
@@ -365,9 +392,12 @@ function Test-Fase5 {
     $r = Invoke-Http GET "$Web/supervision/pedidos" -Cliente $operador
     Test-Igual 'F5 Caída de Pedidos' 'Web: mensaje comprensible y sin trazas' '503 True False' "$($r.Estado) $($r.Texto.Contains('No fue posible consultar las revisiones')) $($r.Texto -match 'Exception')"
   } finally {
-    Test-Igual 'F5 Recuperación' 'iniciar.ps1 repone el servicio' 0 (Invoke-Script 'iniciar.ps1')
+    Test-Igual 'F5 Recuperación' 'iniciar.ps1 repone Pedidos' 0 (Invoke-Script 'iniciar.ps1')
   }
-  Test-Igual 'F5 Recuperación' 'listado de revisiones por Gateway' 200 (Invoke-Http GET "$Gateway/api/v1/reportes/revisiones").Estado
+  # Varias consultas seguidas: "Sistema listo" no debe llegar antes de que Eureka se estabilice.
+  $malas = 0
+  1..30 | ForEach-Object { if ((Invoke-Http GET "$Gateway/api/v1/reportes/revisiones").Estado -ne 200) { $malas++ }; Start-Sleep -Milliseconds 500 }
+  Test-Igual 'F5 Recuperación' 'consultas fallidas de 30 tras el arranque' 0 $malas
 }
 
 $ApiJson = New-Cliente

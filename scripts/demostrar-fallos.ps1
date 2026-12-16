@@ -1,9 +1,12 @@
-﻿# Muestra, con datos antes y después, los dos fallos de MySQL que analiza el informe:
+﻿# Muestra, con datos antes y después, los cuatro fallos que analiza el informe:
 #   1. Falla el INSERT de la revisión después del UPDATE: la transacción local revierte todo.
 #   2. Falla el INSERT del pedido con la reserva ya confirmada: el stock queda descontado.
+#   3. SQL Server no contesta y vence la espera de la reserva: el stock puede cambiar después.
+#   4. Inventario está detenido: no cambia nada.
 # Uso: powershell -ExecutionPolicy Bypass -File scripts\demostrar-fallos.ps1
-# Para provocar cada fallo retira un momento el permiso de INSERT de spedidos_app y lo repone.
-# Requisitos: sistema iniciado y bases en los contenedores de docker-compose.yml.
+# En 1 y 2 retira un momento el permiso de INSERT de spedidos_app y lo repone. En 3 pausa el
+# contenedor de SQL Server. En 4 detiene inventario-service y lo vuelve a iniciar.
+# Requisitos: sistema iniciado con iniciar.ps1 y bases en los contenedores de docker-compose.yml.
 . "$PSScriptRoot\entorno.ps1"
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 $Gateway = 'http://localhost:18080/api/v1'
@@ -35,6 +38,13 @@ function Invoke-SinInsert($Tabla, $Accion) {
   try { & $Accion } finally { Invoke-MySql "GRANT INSERT ON pedidosdb.$Tabla TO 'spedidos_app'@'%';" | Out-Null }
 }
 
+# docker compose escribe el avance en la salida de error, que PowerShell trataría como fallo.
+function Invoke-Compose($Accion, $Servicio) {
+  $ErrorActionPreference = 'Continue'
+  docker compose -f "$Raiz\docker-compose.yml" $Accion $Servicio 2>&1 | Out-Null
+  if ($LASTEXITCODE) { throw "Falló docker compose $Accion $Servicio." }
+}
+
 function Get-Revision($Id) { Invoke-MySql "SELECT CONCAT('revisado=', p.revisado, ', filas en pedido_revision=', COUNT(r.id)) FROM pedido p LEFT JOIN pedido_revision r ON r.pedido_id = p.id WHERE p.id = $Id GROUP BY p.id, p.revisado;" }
 function Get-Conteos {
   $stock = (Invoke-RestMethod "$Gateway/inventario/productos/codigo/TEC-001/stock").stock
@@ -56,6 +66,31 @@ Write-Linea ''
 Write-Linea '2. Falla el INSERT en pedido con la reserva de 1 unidad ya confirmada en SQL Server'
 Write-Linea "   Antes:     $(Get-Conteos)"
 $r = Invoke-SinInsert 'pedido' { Send-Post 'pedidos' @{ cliente = 'Demo Reserva'; productoCodigo = 'TEC-001'; cantidad = 1 } }
+Write-Linea "   Respuesta: $($r.Estado) $($r.Texto)"
+Write-Linea "   Después:   $(Get-Conteos)"
+
+Write-Linea ''
+Write-Linea '3. Vence la espera de la reserva de 1 unidad, con SQL Server en pausa'
+Write-Linea "   Antes:     $(Get-Conteos)"
+Invoke-Compose 'pause' 'sqlserver'
+try { $r = Send-Post 'pedidos' @{ cliente = 'Demo Espera'; productoCodigo = 'TEC-001'; cantidad = 1 } } finally { Invoke-Compose 'unpause' 'sqlserver' }
+Write-Linea "   Respuesta: $($r.Estado) $($r.Texto)"
+Start-Sleep -Seconds 10
+Write-Linea "   Después:   $(Get-Conteos)"
+
+Write-Linea ''
+Write-Linea '4. Inventario detenido al registrar un pedido de 1 unidad'
+Write-Linea "   Antes:     $(Get-Conteos)"
+Stop-Proyecto 'inventario-service' | Out-Null
+try { $r = Send-Post 'pedidos' @{ cliente = 'Demo Caída'; productoCodigo = 'TEC-001'; cantidad = 1 } }
+finally {
+  # Salida a archivo: un servicio iniciado con la salida de este script la mantendría abierta.
+  $p = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSScriptRoot\iniciar.ps1`"" `
+    -PassThru -WindowStyle Hidden -RedirectStandardOutput "$Raiz\logs\demo-iniciar.txt"
+  $null = $p.Handle
+  $p.WaitForExit()
+  if ($p.ExitCode) { throw 'Inventario no volvió a iniciar. Revise logs\demo-iniciar.txt.' }
+}
 Write-Linea "   Respuesta: $($r.Estado) $($r.Texto)"
 Write-Linea "   Después:   $(Get-Conteos)"
 
