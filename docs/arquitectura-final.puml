@@ -8,9 +8,7 @@ skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 skinparam defaultTextAlignment left
 skinparam linetype ortho
-skinparam ArrowFontSize 14
-skinparam ArrowFontStyle bold
-skinparam LegendFontSize 11
+skinparam ArrowFontSize 12
 skinparam ArrowThickness 1.2
 skinparam ArrowColor black
 skinparam nodesep 60
@@ -34,7 +32,7 @@ skinparam database {
   BorderThickness 1.4
 }
 hide stereotype
-title <size:18>**Sistema de Pedidos distribuido: diagrama de contenedores**</size>\n<size:13>Estado final, con lo agregado en la Evaluación Integral</size>
+title <size:18>**Sistema de Pedidos distribuido: diagrama de contenedores**</size>\n<size:13>Estado final. [+] Agregado en la Evaluación Integral</size>
 
 rectangle "CLIENTES" <<capa>> {
   rectangle web [
@@ -52,7 +50,7 @@ rectangle "CLIENTES" <<capa>> {
   ]
 }
 
-rectangle "ACCESO" <<capa>> {
+rectangle "ACCESO " <<capa>> {
   rectangle gateway [
   **api-gateway**
   Spring Cloud Gateway | puerto 18080
@@ -116,32 +114,17 @@ rectangle "PERSISTENCIA" <<capa>> {
   ]
 }
 
-web --> gateway : "1"
-postman --> gateway : "2"
-gateway --> inventario : "5"
-gateway --> pedidos : "3"
-gateway --> reportes : "4"
+web --> gateway : "HTTP"
+postman --> gateway : "HTTP"
+gateway --> inventario : "HTTP"
+gateway --> pedidos : "lb://"
+gateway --> reportes : "lb://"
 gateway .right.> eureka
 pedidos .up.> eureka
 reportes .up.> eureka
-pedidos -left-> inventario : "6"
-reportes -left-> pedidos : "10"
-pedidos --> mysql : "7"
-reportes --> mysql : "8"
-inventario --> sqlserver : "9"
-
-legend bottom
-|= N.º |= Conexión |= Protocolo |= Uso |
-| 1 | Web a Gateway | HTTP/JSON | Pedidos, catálogo, reportes y **[+] revisión** |
-| 2 | Postman a Gateway | HTTP/JSON | Pruebas de las API públicas |
-| 3 | Gateway a Pedidos | HTTP, lb:// | Registro, listado y **[+] revisión** |
-| 4 | Gateway a Reportes | HTTP, lb:// | Consultas, estadísticas y **[+] revisiones** |
-| 5 | Gateway a Inventario | HTTP directo | Solo GET de catálogo y stock |
-| 6 | Pedidos a Inventario | HTTP directo | POST de reserva de stock, sin ruta pública |
-| 7 | Pedidos a MySQL | JPA y JDBC | Lee y escribe |
-| 8 | Reportes a MySQL | JDBC | Solo lee pedido; sin permiso en pedido_revision |
-| 9 | Inventario a SQL Server | JPA con JTA | Stock y reservas |
-| 10 | **[+] Reportes a Pedidos** | HTTP, por nombre en Eureka | GET del listado interno de revisiones |
-Línea punteada: registro en Eureka. Gateway y Reportes también consultan las instancias.  **[+]** Agregado en la Evaluación Integral.
-endlegend
+pedidos -left-> inventario : "<U+00A0><U+00A0>POST"
+reportes -left-> pedidos : "**[+] GET**"
+pedidos --> mysql : "JDBC"
+reportes --> mysql : "JDBC"
+inventario --> sqlserver : "JTA"
 @enduml
