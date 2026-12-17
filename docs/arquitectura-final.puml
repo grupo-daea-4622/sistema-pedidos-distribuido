@@ -1,52 +1,147 @@
 @startuml arquitectura-final
-!pragma layout smetana
+!pragma layout dot
 top to bottom direction
 skinparam monochrome true
 skinparam shadowing false
 skinparam backgroundColor white
 skinparam defaultFontName Arial
-skinparam defaultFontSize 14
+skinparam defaultFontSize 13
 skinparam defaultTextAlignment left
-skinparam ArrowFontSize 13
-skinparam ArrowThickness 1.3
-skinparam nodesep 55
-skinparam ranksep 40
+skinparam linetype ortho
+skinparam ArrowFontSize 14
+skinparam ArrowFontStyle bold
+skinparam LegendFontSize 11
+skinparam ArrowThickness 1.2
+skinparam ArrowColor black
+skinparam nodesep 60
+skinparam ranksep 50
+skinparam padding 2
 skinparam rectangle {
   BackgroundColor white
   BorderColor black
-  BorderThickness 1.3
+  BorderThickness 1.4
+}
+skinparam rectangle<<capa>> {
+  BorderColor #777777
+  BorderStyle dashed
+  BorderThickness 1
+  FontSize 12
+  FontStyle bold
 }
 skinparam database {
   BackgroundColor white
   BorderColor black
-  BorderThickness 1.3
+  BorderThickness 1.4
 }
-title <size:20>**Arquitectura final**</size>
+hide stereotype
+title <size:18>**Sistema de Pedidos distribuido: diagrama de contenedores**</size>\n<size:13>Estado final, con lo agregado en la Evaluación Integral</size>
 
-rectangle "**Postman**\nPrueba las API públicas" as postman
-rectangle "**pedidos-web-client**\nSpring MVC y JSP, puerto 8081\n/sistema-pedidos\nSesión, roles y CSRF\n**[+] /supervision/pedidos**" as web
-rectangle "**api-gateway**\nSpring Cloud Gateway, puerto 18080\nGET y POST /api/v1/pedidos\nGET /api/v1/reportes/<U+002A><U+002A>\nGET catálogo y stock\n**[+] POST /api/v1/pedidos/{id}/revisiones**\n**[+] 503 y 504 ante fallos**" as gateway
-rectangle "**discovery-server**\nEureka, puerto 8761\nRegistra Gateway, Pedidos y Reportes" as eureka
-rectangle "**pedidos-service**\nSpring Boot, puerto 8085\nRegistro y listado de pedidos\n**[+] Revisión transaccional**\n**[+] Listado interno de revisiones**" as pedidos
-rectangle "**pedidos-reportes-service**\nSpring Boot, puerto 8083\nConsultas y estadísticas\n**[+] Revisiones y resumen**\n**[+] No lee pedido_revision**" as reportes
-rectangle "**inventario-service**\nJakarta EE en WildFly, puerto 8082\nCatálogo, stock y reservas\nNo se registra en Eureka" as inventario
-database "**MySQL**\npedidosdb, puerto 3306\npedido\n**[+] pedido.revisado**\n**[+] pedido_revision**\n" as mysql
-database "**SQL Server**\nInventarioDB, puerto 1433\nproducto_inventario\n" as sqlserver
+rectangle "CLIENTES" <<capa>> {
+  rectangle web [
+  **pedidos-web-client**
+  Spring MVC y JSP | puerto 8081
+  ----
+  Sesión, roles y CSRF
+  **[+] Pantalla /supervision/pedidos**
+  ]
+  rectangle postman [
+  **Postman**
+  Cliente de pruebas
+  ----
+  Colección de las API públicas
+  ]
+}
 
-postman --> gateway : " HTTP/JSON"
-web --> gateway : " HTTP/JSON"
-gateway --> pedidos : lb://
-gateway --> reportes : lb://
-gateway --> inventario : " HTTP directo,\n solo GET"
-pedidos --> mysql : lee y escribe
-reportes --> mysql : solo lee la\ntabla pedido
-pedidos --> inventario : POST reserva de stock\n(HTTP, no publicado)
-inventario --> sqlserver : " JTA"
-reportes --> pedidos : **[+] GET revisiones**\n(por nombre en Eureka)
-eureka <.. gateway : registro\ny consulta
-eureka <.. pedidos : "  registro"
-eureka <.. reportes : registro\ny consulta
-legend left
-**[+]** Agregado en la Evaluación Integral
+rectangle "ACCESO" <<capa>> {
+  rectangle gateway [
+  **api-gateway**
+  Spring Cloud Gateway | puerto 18080
+  ----
+  GET, POST  /api/v1/pedidos
+  GET  /api/v1/reportes/<U+002A><U+002A>
+  GET  /api/v1/inventario/productos
+  GET  .../productos/codigo/{codigo}/stock
+  **[+] POST /api/v1/pedidos/{id}/revisiones**
+  **[+] 503 y 504 ante fallos**
+  ]
+  rectangle eureka [
+  **discovery-server**
+  Eureka | puerto 8761
+  ----
+  Registro de servicios
+  ]
+}
+
+rectangle "SERVICIOS DE NEGOCIO" <<capa>> {
+  rectangle inventario [
+  **inventario-service**
+  Jakarta EE, WildFly | puerto 8082
+  ----
+  Catálogo, stock y reservas
+  Sin registro en Eureka
+  ]
+  rectangle pedidos [
+  **pedidos-service**
+  Spring Boot | puerto 8085
+  ----
+  Registro y listado
+  **[+] Revisión transaccional**
+  **[+] Listado interno**
+  ]
+  rectangle reportes [
+  **pedidos-reportes-service**
+  Spring Boot | puerto 8083
+  ----
+  Consultas y estadísticas
+  **[+] Revisiones y resumen**
+  ]
+}
+
+rectangle "PERSISTENCIA" <<capa>> {
+  database sqlserver [
+  **SQL Server** | puerto 1433
+  InventarioDB
+  ----
+  producto_inventario
+  Dueño: inventario-service
+  ]
+  database mysql [
+  **MySQL** | puerto 3306
+  pedidosdb
+  ----
+  pedido
+  **[+] pedido.revisado**
+  **[+] pedido_revision**
+  Dueño: pedidos-service
+  ]
+}
+
+web --> gateway : "1"
+postman --> gateway : "2"
+gateway --> inventario : "5"
+gateway --> pedidos : "3"
+gateway --> reportes : "4"
+gateway .right.> eureka
+pedidos .up.> eureka
+reportes .up.> eureka
+pedidos -left-> inventario : "6"
+reportes -left-> pedidos : "10"
+pedidos --> mysql : "7"
+reportes --> mysql : "8"
+inventario --> sqlserver : "9"
+
+legend bottom
+|= N.º |= Conexión |= Protocolo |= Uso |
+| 1 | Web a Gateway | HTTP/JSON | Pedidos, catálogo, reportes y **[+] revisión** |
+| 2 | Postman a Gateway | HTTP/JSON | Pruebas de las API públicas |
+| 3 | Gateway a Pedidos | HTTP, lb:// | Registro, listado y **[+] revisión** |
+| 4 | Gateway a Reportes | HTTP, lb:// | Consultas, estadísticas y **[+] revisiones** |
+| 5 | Gateway a Inventario | HTTP directo | Solo GET de catálogo y stock |
+| 6 | Pedidos a Inventario | HTTP directo | POST de reserva de stock, sin ruta pública |
+| 7 | Pedidos a MySQL | JPA y JDBC | Lee y escribe |
+| 8 | Reportes a MySQL | JDBC | Solo lee pedido; sin permiso en pedido_revision |
+| 9 | Inventario a SQL Server | JPA con JTA | Stock y reservas |
+| 10 | **[+] Reportes a Pedidos** | HTTP, por nombre en Eureka | GET del listado interno de revisiones |
+Línea punteada: registro en Eureka. Gateway y Reportes también consultan las instancias.  **[+]** Agregado en la Evaluación Integral.
 endlegend
 @enduml
