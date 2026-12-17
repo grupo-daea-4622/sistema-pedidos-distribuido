@@ -13,7 +13,7 @@ El sistema registra pedidos, reserva stock en un servicio Jakarta EE y permite q
 
 ![Arquitectura final](docs/arquitectura-final.png)
 
-La arquitectura de partida está en [docs/arquitectura-inicial.png](docs/arquitectura-inicial.png).
+La arquitectura de partida está en [docs/arquitectura-inicial.png](docs/arquitectura-inicial.png). Ambos diagramas se escribieron en PlantUML; las fuentes son `docs/arquitectura-inicial.puml` y `docs/arquitectura-final.puml`.
 
 ## Proyectos
 
@@ -272,7 +272,7 @@ Muestra los datos antes y después de cuatro fallos. Necesita los contenedores y
 
 | Carpeta | Contenido |
 |---|---|
-| `evidencias/fase-5` | Capturas de C1 a C7, solicitudes y respuestas HTTP, fallos provocados y datos de ambas bases |
+| `evidencias/fase-5` | Capturas de C1 a C7, de la aplicación de Postman y de la terminal (MySQL, SQL Server y Maven); solicitudes y respuestas HTTP, fallos provocados y datos de ambas bases |
 | `evidencias/postman` | Resultado del Runner en HTML, texto y JUnit |
 | `evidencias/qa` | `mvn test` y comprobaciones de punta a punta por fase |
 | `evidencias/fase-0` | El sistema base antes de los cambios |
